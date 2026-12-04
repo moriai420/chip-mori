@@ -1,3 +1,7 @@
+// DAILY MEME
+// Mostra un meme al giorno da una cartella Google Drive privata.
+// Le immagini verticali entrano intere; quelle orizzontali si possono scorrere.
+
 const CFG = window.DAILY_MEME_CONFIG || {};
 const $ = (id) => document.getElementById(id);
 
@@ -27,22 +31,34 @@ const media = (id) => `${API}/${id}?alt=media`;
 
 function saveAuth(response) {
   const expiresAt =
-    Date.now() + (Number(response.expires_in || 3600) * 1000) - 60000;
+    Date.now() +
+    (Number(response.expires_in || 3600) * 1000) -
+    60000;
 
-  localStorage.setItem(STORAGE_KEY, JSON.stringify({
-    accessToken: response.access_token,
-    expiresAt: expiresAt
-  }));
+  localStorage.setItem(
+    STORAGE_KEY,
+    JSON.stringify({
+      accessToken: response.access_token,
+      expiresAt: expiresAt
+    })
+  );
 
   accessToken = response.access_token;
 }
 
 function loadSavedAuth() {
   try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+    const saved = JSON.parse(
+      localStorage.getItem(STORAGE_KEY) || "null"
+    );
 
-    if (!saved || !saved.accessToken) return false;
-    if (Date.now() >= saved.expiresAt) return false;
+    if (!saved || !saved.accessToken) {
+      return false;
+    }
+
+    if (Date.now() >= saved.expiresAt) {
+      return false;
+    }
 
     accessToken = saved.accessToken;
     return true;
@@ -54,7 +70,9 @@ function loadSavedAuth() {
 function requestAccess(options = {}) {
   return new Promise((resolve, reject) => {
     if (!window.google?.accounts?.oauth2) {
-      reject(new Error("Google Identity Services non caricato"));
+      reject(
+        new Error("Google Identity Services non caricato")
+      );
       return;
     }
 
@@ -65,10 +83,15 @@ function requestAccess(options = {}) {
         callback: (response) => {
           if (response.error) {
             localStorage.removeItem(STORAGE_KEY);
-            reject(new Error(
-              response.error + " - " +
-              (response.error_description || "")
-            ));
+
+            reject(
+              new Error(
+                response.error +
+                " - " +
+                (response.error_description || "")
+              )
+            );
+
             return;
           }
 
@@ -82,17 +105,26 @@ function requestAccess(options = {}) {
   });
 }
 
-const nameEl = $("dmName") || (() => {
-  const p = document.createElement("p");
-  p.id = "dmName";
-  p.className = "dm-name";
-  stage.insertAdjacentElement("afterend", p);
-  return p;
-})();
+const nameEl =
+  $("dmName") ||
+  (() => {
+    const paragraph = document.createElement("p");
+    paragraph.id = "dmName";
+    paragraph.className = "dm-name";
 
-const style = document.createElement("style");
-style.textContent = `
-  .dm-nav, .dm-count { display: none !important; }
+    stage.insertAdjacentElement("afterend", paragraph);
+
+    return paragraph;
+  })();
+
+const customStyle = document.createElement("style");
+
+customStyle.textContent = `
+  .dm-nav,
+  .dm-count {
+    display: none !important;
+  }
+
   .dm-name {
     margin: 8px 0 0;
     padding: 6px 10px;
@@ -106,14 +138,60 @@ style.textContent = `
     border-radius: 5px;
     color: #1e1f24;
   }
-  .dm-name:empty { display: none; }
+
+  .dm-name:empty {
+    display: none;
+  }
+
+  .dm-stage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .dm-stage img,
+  .dm-stage video {
+    display: block;
+    max-width: 100%;
+    max-height: 70vh;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    border-radius: 10px;
+  }
+
+  .dm-stage.dm-wide {
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+
+  .dm-stage.dm-wide img,
+  .dm-stage.dm-wide video {
+    max-width: none;
+    width: auto;
+    height: 70vh;
+    object-fit: contain;
+  }
+
+  .dm-stage.dm-tall img,
+  .dm-stage.dm-tall video {
+    max-width: 100%;
+    max-height: 70vh;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+  }
 `;
-document.head.appendChild(style);
+
+document.head.appendChild(customStyle);
 
 const baseName = (name) =>
   name.replace(/\.[^.]+$/, "").trim().toLowerCase();
 
-function msg(html) {
+function showMessage(html) {
   stage.innerHTML = `<p class="dm-msg">${html}</p>`;
   player.hidden = true;
   desc.textContent = "";
@@ -134,13 +212,16 @@ async function listFiles() {
       `&fields=nextPageToken,files(id,name,mimeType,description)` +
       (pageToken ? `&pageToken=${pageToken}` : "");
 
-    const response = await fetch(url, { headers: authHeaders() });
+    const response = await fetch(url, {
+      headers: authHeaders()
+    });
 
     if (!response.ok) {
-      throw new Error("Drive " + response.status);
+      throw new Error(`Drive ${response.status}`);
     }
 
     const data = await response.json();
+
     files = files.concat(data.files || []);
     pageToken = data.nextPageToken || "";
   } while (pageToken);
@@ -148,42 +229,45 @@ async function listFiles() {
   return files;
 }
 
-function group(files) {
-  const map = {};
+function groupFiles(files) {
+  const grouped = {};
 
   files.forEach((file) => {
     const key = baseName(file.name);
-    const item = map[key] = map[key] || { key };
+    const meme = (grouped[key] = grouped[key] || { key });
 
     if (file.mimeType?.startsWith("image/")) {
-      item.img = file;
+      meme.img = file;
     } else if (
       file.mimeType?.startsWith("video/") ||
       /\.(mp4|webm|mov|m4v)$/i.test(file.name)
     ) {
-      item.vid = file;
+      meme.vid = file;
     } else if (
       file.mimeType?.startsWith("audio/") ||
       /\.(mp3|m4a|wav|ogg|aac)$/i.test(file.name)
     ) {
-      item.aud = file;
+      meme.aud = file;
     } else if (
       file.mimeType === "text/plain" ||
       /\.txt$/i.test(file.name)
     ) {
-      item.txt = file;
+      meme.txt = file;
     }
   });
 
-  return Object.values(map)
-    .filter((item) => item.img || item.vid || item.aud)
-    .sort((a, b) =>
-      a.key.localeCompare(b.key, "it", { numeric: true })
+  return Object.values(grouped)
+    .filter((meme) => meme.img || meme.vid || meme.aud)
+    .sort((first, second) =>
+      first.key.localeCompare(second.key, "it", {
+        numeric: true
+      })
     );
 }
 
-function dayNumber() {
+function getDayNumber() {
   const date = new Date();
+
   return Math.floor(
     Date.UTC(
       date.getFullYear(),
@@ -193,51 +277,67 @@ function dayNumber() {
   );
 }
 
-function mulberry32(seed) {
+function createRandomGenerator(seed) {
   return () => {
     seed |= 0;
     seed = (seed + 0x6d2b79f5) | 0;
 
     let value = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    value = (value + Math.imul(value ^ (value >>> 7), 61 | value)) ^ value;
+    value =
+      (value + Math.imul(value ^ (value >>> 7), 61 | value)) ^
+      value;
 
     return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
   };
 }
 
-function rawOrder(total, cycle) {
-  const items = Array.from({ length: total }, (_, index) => index);
-  const random = mulberry32(cycle * 7919 + 12345);
+function createOrder(total, cycle) {
+  const items = Array.from(
+    { length: total },
+    (_, index) => index
+  );
 
-  for (let i = total - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [items[i], items[j]] = [items[j], items[i]];
+  const random = createRandomGenerator(cycle * 7919 + 12345);
+
+  for (let index = total - 1; index > 0; index--) {
+    const swapIndex = Math.floor(random() * (index + 1));
+
+    [items[index], items[swapIndex]] = [
+      items[swapIndex],
+      items[index]
+    ];
   }
 
   return items;
 }
 
-function orderFor(total, cycle) {
-  const order = rawOrder(total, cycle);
+function getOrder(total, cycle) {
+  const order = createOrder(total, cycle);
+  const previousOrder = createOrder(total, cycle - 1);
 
-  if (cycle > 0 && rawOrder(total, cycle - 1)[total - 1] === order[0]) {
+  if (
+    cycle > 0 &&
+    previousOrder[total - 1] === order[0]
+  ) {
     [order[0], order[1]] = [order[1], order[0]];
   }
 
   return order;
 }
 
-function todayIndex() {
+function getTodayIndex() {
   const total = memes.length;
-  const day = dayNumber();
+  const day = getDayNumber();
 
-  if (total < 2) return 0;
+  if (total < 2) {
+    return 0;
+  }
 
   if (CFG.ORDER === "alfabetico" || total === 2) {
     return day % total;
   }
 
-  return orderFor(total, Math.floor(day / total))[day % total];
+  return getOrder(total, Math.floor(day / total))[day % total];
 }
 
 function resetAudio() {
@@ -250,26 +350,38 @@ function resetAudio() {
 }
 
 async function fetchDriveFile(fileId, label) {
-  const response = await fetch(media(fileId), { headers: authHeaders() });
+  const response = await fetch(media(fileId), {
+    headers: authHeaders()
+  });
 
   if (!response.ok) {
-    throw new Error(`${label} non accessibile: ${response.status}`);
+    throw new Error(
+      `${label} non accessibile: ${response.status}`
+    );
   }
 
   return response.blob();
 }
 
+function setMediaLayout(element, width, height) {
+  stage.classList.remove("dm-wide", "dm-tall");
+
+  if (width > height) {
+    stage.classList.add("dm-wide");
+  } else {
+    stage.classList.add("dm-tall");
+  }
+}
+
 async function show(index) {
-  if (!memes.length) return;
+  if (!memes.length) {
+    return;
+  }
 
   const meme = memes[index];
 
   resetAudio();
 
-  const isWide = mediaWidth > mediaHeight;
-  const isTall = mediaHeight > mediaWidth;
-
-  stage.classList.add(isWide ? "dm-wide" : "dm-tall");
   stage.classList.remove("dm-wide", "dm-tall");
   stage.innerHTML = "";
 
@@ -280,76 +392,85 @@ async function show(index) {
       video.playsInline = true;
       video.preload = "metadata";
 
-      const blob = await fetchDriveFile(meme.vid.id, "Video");
-      video.src = URL.createObjectURL(blob);
+      const blob = await fetchDriveFile(
+        meme.vid.id,
+        "Video"
+      );
+
+      const objectUrl = URL.createObjectURL(blob);
+
+      video.onloadedmetadata = () => {
+        setMediaLayout(
+          video,
+          video.videoWidth,
+          video.videoHeight
+        );
+      };
+
+      video.onerror = () => {
+        stage.classList.remove("dm-wide", "dm-tall");
+      };
+
+      video.src = objectUrl;
       stage.appendChild(video);
     }
 
     if (meme.img) {
-  const image = new Image();
-  image.alt = meme.key;
+      const image = new Image();
+      image.alt = meme.key;
 
-  const blob = await fetchDriveFile(meme.img.id, "Immagine");
-  const objectUrl = URL.createObjectURL(blob);
+      const blob = await fetchDriveFile(
+        meme.img.id,
+        "Immagine"
+      );
 
-  image.onload = () => {
-    const isWide = image.naturalWidth > image.naturalHeight;
-    const isTall = image.naturalHeight > image.naturalWidth;
+      const objectUrl = URL.createObjectURL(blob);
 
-    stage.classList.remove("dm-wide", "dm-tall");
-    stage.classList.add(isWide ? "dm-wide" : "dm-tall");
+      image.onload = () => {
+        setMediaLayout(
+          image,
+          image.naturalWidth,
+          image.naturalHeight
+        );
+      };
 
-    image.src = objectUrl;
-    stage.appendChild(image);
-  };
+      image.onerror = () => {
+        stage.classList.remove("dm-wide", "dm-tall");
+      };
 
-  image.onerror = () => {
-    stage.classList.remove("dm-wide", "dm-tall");
-    image.src = objectUrl;
-    stage.appendChild(image);
-  };
+      image.src = objectUrl;
+      stage.appendChild(image);
+    }
 
-  image.src = objectUrl;
-}
+    if (meme.aud) {
+      const badge = document.createElement("div");
+      badge.className = "dm-audio-badge";
+      badge.textContent = "🔊 AUDIO MEME";
 
-  const isWide = mediaWidth > mediaHeight;
-  const isTall = mediaHeight > mediaWidth;
+      stage.appendChild(badge);
 
-    stage.classList.add(isWide ? "dm-wide" : "dm-tall");
-    stage.classList.add(isWide ? "dm-wide" : "dm-tall");
+      player.hidden = false;
+      player.classList.toggle(
+        "hero",
+        !meme.img && !meme.vid
+      );
 
-    if (meme.vid) {
-  const video = document.createElement("video");
-  video.controls = true;
-  video.playsInline = true;
-  video.preload = "metadata";
+      audio.volume = Number(vol.value);
 
-  const blob = await fetchDriveFile(meme.vid.id, "Video");
-  const objectUrl = URL.createObjectURL(blob);
+      const blob = await fetchDriveFile(
+        meme.aud.id,
+        "Audio"
+      );
 
-  video.onloadedmetadata = () => {
-    const isWide = video.videoWidth > video.videoHeight;
-    const isTall = video.videoHeight > video.videoWidth;
-
-    stage.classList.remove("dm-wide", "dm-tall");
-    stage.classList.add(isWide ? "dm-wide" : "dm-tall");
-
-    video.src = objectUrl;
-    stage.appendChild(video);
-  };
-
-  video.onerror = () => {
-    stage.classList.remove("dm-wide", "dm-tall");
-    video.src = objectUrl;
-    stage.appendChild(video);
-  };
-
-  video.src = objectUrl;
-}
+      audio.src = URL.createObjectURL(blob);
+    } else {
+      player.hidden = true;
+      player.classList.remove("hero");
+    }
 
     nameEl.textContent = [meme.vid, meme.img, meme.aud]
       .filter(Boolean)
-      .map(file => file.name)
+      .map((file) => file.name)
       .join(" + ");
 
     desc.textContent =
@@ -369,7 +490,8 @@ async function show(index) {
     }
   } catch (error) {
     console.error(error);
-    msg(
+
+    showMessage(
       "Non riesco a mostrare questo meme.<br><small>" +
       error.message +
       "</small>"
@@ -388,18 +510,21 @@ playBtn.addEventListener("click", () => {
 });
 
 audio.addEventListener("loadedmetadata", () => {
-  timeEl.textContent = `0:00 / ${fmtTime(audio.duration)}`;
+  timeEl.textContent = `0:00 / ${formatTime(audio.duration)}`;
 });
 
 audio.addEventListener("timeupdate", () => {
-  if (!audio.duration) return;
+  if (!audio.duration) {
+    return;
+  }
 
   if (!seeking) {
     seek.value = (audio.currentTime / audio.duration) * 100;
   }
 
   timeEl.textContent =
-    `${fmtTime(audio.currentTime)} / ${fmtTime(audio.duration)}`;
+    `${formatTime(audio.currentTime)} / ` +
+    `${formatTime(audio.duration)}`;
 });
 
 seek.addEventListener("pointerdown", () => {
@@ -408,7 +533,8 @@ seek.addEventListener("pointerdown", () => {
 
 seek.addEventListener("input", () => {
   if (audio.duration) {
-    audio.currentTime = (Number(seek.value) / 100) * audio.duration;
+    audio.currentTime =
+      (Number(seek.value) / 100) * audio.duration;
   }
 });
 
@@ -434,16 +560,18 @@ audio.addEventListener("ended", () => {
   playBtn.textContent = "▶ ASCOLTA";
   player.classList.remove("playing");
   seek.value = 0;
-  timeEl.textContent = `0:00 / ${fmtTime(audio.duration)}`;
+  timeEl.textContent = `0:00 / ${formatTime(audio.duration)}`;
 });
 
-function fmtTime(seconds) {
-  if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
+function formatTime(seconds) {
+  if (!Number.isFinite(seconds) || seconds < 0) {
+    return "0:00";
+  }
 
   const minutes = Math.floor(seconds / 60);
-  const rest = Math.floor(seconds % 60);
+  const remainingSeconds = Math.floor(seconds % 60);
 
-  return `${minutes}:${String(rest).padStart(2, "0")}`;
+  return `${minutes}:${String(remainingSeconds).padStart(2, "0")}`;
 }
 
 $("dmChangeAccount").addEventListener("click", () => {
@@ -454,7 +582,7 @@ $("dmChangeAccount").addEventListener("click", () => {
   requestAccess({ prompt: "select_account" })
     .then(() => location.reload())
     .catch((error) => {
-      msg(
+      showMessage(
         "Non sono riuscita a cambiare account.<br><small>" +
         error.message +
         "</small>"
@@ -463,16 +591,21 @@ $("dmChangeAccount").addEventListener("click", () => {
 });
 
 (async function init() {
-  $("dmDate").textContent = new Date().toLocaleDateString("it-IT", {
-    day: "numeric",
-    month: "short",
-    year: "numeric"
-  });
+  $("dmDate").textContent = new Date().toLocaleDateString(
+    "it-IT",
+    {
+      day: "numeric",
+      month: "short",
+      year: "numeric"
+    }
+  );
 
   if (!CFG.CLIENT_ID || !CFG.FOLDER_ID) {
-    msg(
-      "Configurazione incompleta.<br>Aggiungi <b>CLIENT_ID</b> e <b>FOLDER_ID</b> in config.js."
+    showMessage(
+      "Configurazione incompleta.<br>" +
+      "Aggiungi <b>CLIENT_ID</b> e <b>FOLDER_ID</b> in config.js."
     );
+
     return;
   }
 
@@ -482,14 +615,17 @@ $("dmChangeAccount").addEventListener("click", () => {
     if (hasSavedAccess) {
       try {
         const files = await listFiles();
-        memes = group(files);
+        memes = groupFiles(files);
 
         if (memes.length) {
-          await show(todayIndex());
+          await show(getTodayIndex());
           return;
         }
 
-        msg("Nessun meme riconosciuto nella cartella.");
+        showMessage(
+          "Nessun meme riconosciuto nella cartella."
+        );
+
         return;
       } catch (error) {
         console.error(error);
@@ -500,22 +636,25 @@ $("dmChangeAccount").addEventListener("click", () => {
     await requestAccess({ prompt: "" });
 
     const files = await listFiles();
-    memes = group(files);
+    memes = groupFiles(files);
 
     console.log("File trovati:", files.length);
     console.log("Meme riconosciuti:", memes.length);
 
     if (!memes.length) {
-      msg(
-        "Nessun meme riconosciuto.<br>Controlla che le foto, i video o gli audio siano direttamente nella cartella Drive."
+      showMessage(
+        "Nessun meme riconosciuto.<br>" +
+        "Controlla che foto, video o audio siano direttamente nella cartella Drive."
       );
+
       return;
     }
 
-    await show(todayIndex());
+    await show(getTodayIndex());
   } catch (error) {
     console.error(error);
-    msg(
+
+    showMessage(
       "Accesso a Drive non riuscito.<br><small>" +
       error.message +
       "</small>"
