@@ -9,9 +9,44 @@ const stage = $("dmStage"), player = $("dmPlayer"), audio = $("dmAudio"),
   playBtn = $("dmPlay"), seek = $("dmSeek"), vol = $("dmVol"), timeEl = $("dmTime"),
   desc = $("dmDesc");
 const API = "https://www.googleapis.com/drive/v3/files";
-const CACHE_KEY = "daily_meme_cache_" + (CFG.FOLDER_ID || "x"), CACHE_MS = 10 * 60 * 1000;
+const SCOPES = "https://www.googleapis.com/auth/drive.readonly";
 
+let accessToken = "";
+let tokenClient = null;
 let memes = [], seeking = false;
+
+const authHeaders = () => ({
+  Authorization: `Bearer ${accessToken}`
+});
+
+const media = (id) => `${API}/${id}?alt=media`;
+
+function requestAccess() {
+  return new Promise((resolve, reject) => {
+    if (!window.google?.accounts?.oauth2) {
+      reject(new Error("Google Identity Services non caricato"));
+      return;
+    }
+
+    if (!tokenClient) {
+      tokenClient = google.accounts.oauth2.initTokenClient({
+        client_ID: CFG.CLIENT_ID,
+        scope: SCOPES,
+        callback: (response) => {
+          if (response.error) {
+            reject(new Error(response.error));
+            return;
+          }
+          accessToken = response.access_token;
+          resolve(accessToken);
+        }
+      });
+    }
+
+    tokenClient.requestAccessToken();
+  });
+}
+
 
 // il nome del file e il vecchio menu (frecce, dado, contatore) sono gestiti qui, senza toccare html/css
 (() => {
@@ -29,7 +64,6 @@ let memes = [], seeking = false;
 const nameEl = $("dmName");
 
 const baseName = (n) => n.replace(/\.[^.]+$/, "").trim().toLowerCase();
-const media = (id) => `${API}/${id}?alt=media&key=${encodeURIComponent(CFG.API_KEY)}`;
 const thumb = (id) => `https://drive.google.com/thumbnail?id=${id}&sz=w1200`;
 const fmtTime = (sec) => {
   if (!Number.isFinite(sec) || sec < 0) return "0:00";
@@ -39,21 +73,26 @@ const fmtTime = (sec) => {
 
 function msg(html) { stage.innerHTML = `<p class="dm-msg">${html}</p>`; player.hidden = true; desc.textContent = ""; nameEl.textContent = ""; }
 
+
 async function listFiles() {
-  try {
-    const c = JSON.parse(sessionStorage.getItem(CACHE_KEY) || "null");
-    if (c && Date.now() - c.t < CACHE_MS) return c.files;
-  } catch {}
   const q = encodeURIComponent(`'${CFG.FOLDER_ID}' in parents and trashed=false`);
   let files = [], token = "";
+
   do {
-    const url = `${API}?q=${q}&pageSize=1000&orderBy=name&fields=nextPageToken,files(id,name,mimeType,description)&key=${encodeURIComponent(CFG.API_KEY)}${token ? "&pageToken=" + token : ""}`;
-    const r = await fetch(url);
+    const url =
+      `${API}?q=${q}&pageSize=1000&orderBy=name` +
+      `&fields=nextPageToken,files(id,name,mimeType,description)` +
+      (token ? `&pageToken=${token}` : "");
+
+    const r = await fetch(url, { headers: authHeaders() });
+
     if (!r.ok) throw new Error("Drive " + r.status);
+
     const j = await r.json();
-    files = files.concat(j.files || []); token = j.nextPageToken || "";
+    files = files.concat(j.files || []);
+    token = j.nextPageToken || "";
   } while (token);
-  if (files.length) { try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ t: Date.now(), files })); } catch {} }
+
   return files;
 }
 
@@ -114,32 +153,43 @@ async function show(i) {
   stage.innerHTML = "";
 
   if (m.vid) {
-    const vid = document.createElement("video");
-    vid.controls = true; vid.playsInline = true; vid.preload = "metadata";
-    vid.src = media(m.vid.id);
-    stage.appendChild(vid);
-  } else if (m.img) {
-    const img = new Image();
-    img.alt = m.key;
-    img.onerror = () => { img.onerror = null; img.src = media(m.img.id); };
-    img.src = thumb(m.img.id);
-    stage.appendChild(img);
-  } else if (m.aud) {
-    const badge = document.createElement("div");
-    badge.className = "dm-audio-badge";
-    badge.textContent = "🔊 AUDIO MEME";
-    stage.appendChild(badge);
-  }
+  const vid = document.createElement("video");
+  vid.controls = true;
+  vid.playsInline = true;
+  vid.preload = "metadata";
 
-  if (m.aud) {
-    player.hidden = false;
-    player.classList.toggle("hero", !m.img && !m.vid);
-    audio.volume = Number(vol.value);
-    audio.src = media(m.aud.id);
-  } else {
-    player.hidden = true;
-    player.classList.remove("hero");
-  }
+  const blob = await fetch(media(m.vid.id), { headers: authHeaders() })
+    .then(r => {
+      if (!r.ok) throw new Error("Video non accessibile");
+      return r.blob();
+    });
+
+  vid.src = URL.createObjectURL(blob);
+  stage.appendChild(vid);
+}
+
+  if (m.img) {
+  const img = new Image();
+  img.alt = m.key;
+
+  const blob = await fetch(media(m.img.id), { headers: authHeaders() })
+    .then(r => {
+      if (!r.ok) throw new Error("Immagine non accessibile");
+      return r.blob();
+    });
+
+  img.src = URL.createObjectURL(blob);
+  stage.appendChild(img);
+}
+
+const blob = await fetch(media(m.aud.id), { headers: authHeaders() })
+  .then(r => {
+    if (!r.ok) throw new Error("Audio non accessibile");
+    return r.blob();
+  });
+
+audio.src = URL.createObjectURL(blob);
+
 
   // nome del file (tutti i file di questo meme, es. "gatto.jpg + gatto.mp3")
   nameEl.textContent = [m.vid, m.img, m.aud].filter(Boolean).map((f) => f.name).join(" + ");
@@ -175,19 +225,32 @@ audio.addEventListener("ended", () => {
 });
 
 (async function init() {
-  $("dmDate").textContent = new Date().toLocaleDateString("it-IT", { day: "numeric", month: "short", year: "numeric" });
-  if (!CFG.API_KEY || !CFG.FOLDER_ID) { msg("Drive non collegato.<br>Apri <b>config.js</b> e inserisci <b>API_KEY</b> e <b>FOLDER_ID</b>."); return; }
+  $("dmDate").textContent = new Date().toLocaleDateString("it-IT", {
+    day: "numeric",
+    month: "short",
+    year: "numeric"
+  });
+
+  if (!CFG.CLIENT_ID || !CFG.FOLDER_ID) {
+    msg("Configurazione incompleta.<br>Aggiungi <b>CLIENT_ID</b> e <b>FOLDER_ID</b> in config.js.");
+    return;
+  }
+
   try {
+    await requestAccess();
+
     const files = await listFiles();
     memes = group(files);
+
     if (!memes.length) {
-      msg(files.length
-        ? "Nella cartella ci sono " + files.length + " file ma nessuna <b>foto</b>, <b>video</b> o <b>audio</b> riconosciuti.<br>Devono stare direttamente nella cartella, non in sottocartelle."
-        : "La cartella risulta vuota.<br>Controlla che l'<b>ID</b> in config.js sia quello giusto e che la cartella sia condivisa con <b>chiunque abbia il link</b>.");
+      msg("Nessun meme accessibile.<br>Controlla che tu sia stato invitato come visualizzatore della cartella Drive.");
       return;
     }
+
     show(todayIndex());
   } catch (e) {
-    msg("Non riesco a leggere il Drive.<br>Controlla che la cartella sia condivisa con <b>chiunque abbia il link</b> e che la chiave API sia valida.<br><small>(" + ((e && e.message) || "errore") + ")</small>");
+    msg("Accesso a Drive non riuscito.<br>Accedi con l’account Google invitato alla cartella.<br><small>" +
+      ((e && e.message) || "errore") +
+      "</small>");
   }
 })();

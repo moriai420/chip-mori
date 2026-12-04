@@ -16,8 +16,8 @@
 //    e alla sola Google Drive API, cosi' nessuno puo' usarla altrove.
 // 5. Incolla chiave e ID qui sotto.
 window.DAILY_MEME_CONFIG = {
-  API_KEY: "AIzaSyBZzZR5gcW-2ImhC2epiJI1kDhEI7BMdnA",
-  FOLDER_ID: "1dlx0Bw7742sXrqiZitMpebQ1kWajdD4X",
+  CLIENT_ID: "941223482004-6de1jecbua0r8ke60p1me1j0u7p0a22g.apps.googleusercontent.com",
+  FOLDER_ID: "1C-FT4wrtq9-sZkTmy7J0XsJSVjes81M4",
   // se true, il meme cambia ogni giorno in ordine; se false e' casuale a ogni apertura
   DAILY: true
 };
