@@ -265,6 +265,11 @@ async function show(index) {
   const meme = memes[index];
 
   resetAudio();
+
+  const isWide = mediaWidth > mediaHeight;
+  const isTall = mediaHeight > mediaWidth;
+
+  stage.classList.add(isWide ? "dm-wide" : "dm-tall");
   stage.classList.remove("dm-wide", "dm-tall");
   stage.innerHTML = "";
 
@@ -307,9 +312,12 @@ async function show(index) {
   image.src = objectUrl;
 }
 
+  const isWide = mediaWidth > mediaHeight;
+  const isTall = mediaHeight > mediaWidth;
 
     stage.classList.add(isWide ? "dm-wide" : "dm-tall");
-    
+    stage.classList.add(isWide ? "dm-wide" : "dm-tall");
+
     if (meme.vid) {
   const video = document.createElement("video");
   video.controls = true;
