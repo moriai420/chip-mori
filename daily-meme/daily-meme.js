@@ -265,6 +265,7 @@ async function show(index) {
   const meme = memes[index];
 
   resetAudio();
+  stage.classList.remove("dm-wide", "dm-tall");
   stage.innerHTML = "";
 
   try {
@@ -280,30 +281,63 @@ async function show(index) {
     }
 
     if (meme.img) {
-      const image = new Image();
-      image.alt = meme.key;
+  const image = new Image();
+  image.alt = meme.key;
 
-      const blob = await fetchDriveFile(meme.img.id, "Immagine");
-      image.src = URL.createObjectURL(blob);
-      stage.appendChild(image);
-    }
+  const blob = await fetchDriveFile(meme.img.id, "Immagine");
+  const objectUrl = URL.createObjectURL(blob);
 
-    if (meme.aud) {
-      const badge = document.createElement("div");
-      badge.className = "dm-audio-badge";
-      badge.textContent = "🔊 AUDIO MEME";
-      stage.appendChild(badge);
+  image.onload = () => {
+    const isWide = image.naturalWidth > image.naturalHeight;
+    const isTall = image.naturalHeight > image.naturalWidth;
 
-      player.hidden = false;
-      player.classList.toggle("hero", !meme.img && !meme.vid);
-      audio.volume = Number(vol.value);
+    stage.classList.remove("dm-wide", "dm-tall");
+    stage.classList.add(isWide ? "dm-wide" : "dm-tall");
 
-      const blob = await fetchDriveFile(meme.aud.id, "Audio");
-      audio.src = URL.createObjectURL(blob);
-    } else {
-      player.hidden = true;
-      player.classList.remove("hero");
-    }
+    image.src = objectUrl;
+    stage.appendChild(image);
+  };
+
+  image.onerror = () => {
+    stage.classList.remove("dm-wide", "dm-tall");
+    image.src = objectUrl;
+    stage.appendChild(image);
+  };
+
+  image.src = objectUrl;
+}
+
+
+    stage.classList.add(isWide ? "dm-wide" : "dm-tall");
+    
+    if (meme.vid) {
+  const video = document.createElement("video");
+  video.controls = true;
+  video.playsInline = true;
+  video.preload = "metadata";
+
+  const blob = await fetchDriveFile(meme.vid.id, "Video");
+  const objectUrl = URL.createObjectURL(blob);
+
+  video.onloadedmetadata = () => {
+    const isWide = video.videoWidth > video.videoHeight;
+    const isTall = video.videoHeight > video.videoWidth;
+
+    stage.classList.remove("dm-wide", "dm-tall");
+    stage.classList.add(isWide ? "dm-wide" : "dm-tall");
+
+    video.src = objectUrl;
+    stage.appendChild(video);
+  };
+
+  video.onerror = () => {
+    stage.classList.remove("dm-wide", "dm-tall");
+    video.src = objectUrl;
+    stage.appendChild(video);
+  };
+
+  video.src = objectUrl;
+}
 
     nameEl.textContent = [meme.vid, meme.img, meme.aud]
       .filter(Boolean)

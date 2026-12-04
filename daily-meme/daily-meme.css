@@ -65,3 +65,47 @@ body { padding: 6px; display: flex; justify-content: center; font-family: "JetBr
 .dm-stage img, .dm-stage video {
   max-height: 36vh; /* così resta spazio per player audio e frecce senza dover scrollare troppo */
 }
+/* Immagini e video del Daily Meme sempre leggibili */
+.dm-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.dm-stage img,
+.dm-stage video {
+  display: block;
+  max-width: 100%;
+  max-height: 70vh;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 10px;
+}
+
+/* Foto molto larghe: si può scorrere in orizzontale */
+.dm-stage.dm-wide {
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+
+.dm-stage.dm-wide img,
+.dm-stage.dm-wide video {
+  max-width: none;
+  width: auto;
+  height: 70vh;
+  object-fit: contain;
+}
+
+/* Foto molto alte: entrano intere, senza scroll */
+.dm-stage.dm-tall img,
+.dm-stage.dm-tall video {
+  max-width: 100%;
+  max-height: 70vh;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
