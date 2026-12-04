@@ -1,13 +1,32 @@
-// DAILY MEME // legge foto, video, audio e descrizione da una cartella pubblica di Google Drive
+// DAILY MEME // un meme al giorno dalla cartella pubblica di Google Drive (foto, video o audio)
+// - ogni giorno ne esce uno diverso: prima passano tutti, poi il giro ricomincia in un ordine nuovo
+// - se e' un audio c'e' il player per farlo partire
+// - sotto il meme si vede il nome del file
+// OPZIONALE in config.js: ORDER: "alfabetico"  -> invece dell'ordine casuale segue l'ordine dei nomi (a, b, c...)
 const CFG = window.DAILY_MEME_CONFIG || {};
 const $ = (id) => document.getElementById(id);
 const stage = $("dmStage"), player = $("dmPlayer"), audio = $("dmAudio"),
   playBtn = $("dmPlay"), seek = $("dmSeek"), vol = $("dmVol"), timeEl = $("dmTime"),
-  desc = $("dmDesc"), countEl = $("dmCount");
+  desc = $("dmDesc");
 const API = "https://www.googleapis.com/drive/v3/files";
-const CACHE_KEY = "daily_meme_cache_mori_v2", CACHE_MS = 10 * 60 * 1000;
+const CACHE_KEY = "daily_meme_cache_" + (CFG.FOLDER_ID || "x"), CACHE_MS = 10 * 60 * 1000;
 
-let memes = [], idx = 0, offset = 0, seeking = false;
+let memes = [], seeking = false;
+
+// il nome del file e il vecchio menu (frecce, dado, contatore) sono gestiti qui, senza toccare html/css
+(() => {
+  const st = document.createElement("style");
+  st.textContent = `.dm-nav, .dm-count { display: none !important; }
+  .dm-name { margin: 8px 0 0; padding: 6px 10px; text-align: center; font-family: "Space Mono", monospace; font-weight: 700; font-size: 12px; word-break: break-all; background: #fffaf4; border: 1px solid var(--border, #2c2f36); border-radius: 5px; color: var(--ink, #1e1f24); }
+  .dm-name:empty { display: none; }`;
+  document.head.appendChild(st);
+  if (!$("dmName")) {
+    const p = document.createElement("p");
+    p.id = "dmName"; p.className = "dm-name";
+    stage.insertAdjacentElement("afterend", p);
+  }
+})();
+const nameEl = $("dmName");
 
 const baseName = (n) => n.replace(/\.[^.]+$/, "").trim().toLowerCase();
 const media = (id) => `${API}/${id}?alt=media&key=${encodeURIComponent(CFG.API_KEY)}`;
@@ -18,7 +37,7 @@ const fmtTime = (sec) => {
   return `${m}:${String(s).padStart(2, "0")}`;
 };
 
-function msg(html) { stage.innerHTML = `<p class="dm-msg">${html}</p>`; player.hidden = true; desc.textContent = ""; }
+function msg(html) { stage.innerHTML = `<p class="dm-msg">${html}</p>`; player.hidden = true; desc.textContent = ""; nameEl.textContent = ""; }
 
 async function listFiles() {
   try {
@@ -53,8 +72,32 @@ function group(files) {
     .sort((a, b) => a.key.localeCompare(b.key, "it", { numeric: true }));
 }
 
-function dayNumber() { const d = new Date(); return Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000); }
+// ---- quale meme esce oggi ----
+function dayNumber() { const d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); }
 
+function mulberry32(a) {
+  return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+// ordine casuale ma fisso per ogni "giro": tutti i meme escono una volta prima che si ripetano
+function rawOrder(n, cycle) {
+  const arr = Array.from({ length: n }, (_, i) => i), r = mulberry32(cycle * 7919 + 12345);
+  for (let i = n - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; }
+  return arr;
+}
+function orderFor(n, cycle) {
+  const o = rawOrder(n, cycle);
+  // evita che l'ultimo del giro prima sia uguale al primo di questo
+  if (cycle > 0 && rawOrder(n, cycle - 1)[n - 1] === o[0]) [o[0], o[1]] = [o[1], o[0]];
+  return o;
+}
+function todayIndex() {
+  const n = memes.length, d = dayNumber();
+  if (n < 2) return 0;
+  if (CFG.ORDER === "alfabetico" || n === 2) return d % n;
+  return orderFor(n, Math.floor(d / n))[d % n];
+}
+
+// ---- audio ----
 function resetAudio() {
   audio.pause();
   audio.removeAttribute("src");
@@ -66,16 +109,13 @@ function resetAudio() {
 
 async function show(i) {
   if (!memes.length) return;
-  idx = ((i % memes.length) + memes.length) % memes.length;
-  const m = memes[idx];
+  const m = memes[i];
   resetAudio();
   stage.innerHTML = "";
 
   if (m.vid) {
     const vid = document.createElement("video");
-    vid.controls = true;
-    vid.playsInline = true;
-    vid.preload = "metadata";
+    vid.controls = true; vid.playsInline = true; vid.preload = "metadata";
     vid.src = media(m.vid.id);
     stage.appendChild(vid);
   } else if (m.img) {
@@ -87,7 +127,7 @@ async function show(i) {
   } else if (m.aud) {
     const badge = document.createElement("div");
     badge.className = "dm-audio-badge";
-    badge.textContent = `🔊 AUDIO MEME · ${m.key.toUpperCase()}`;
+    badge.textContent = "🔊 AUDIO MEME";
     stage.appendChild(badge);
   }
 
@@ -101,49 +141,20 @@ async function show(i) {
     player.classList.remove("hero");
   }
 
-  countEl.textContent = `meme ${idx + 1} di ${memes.length}`;
+  // nome del file (tutti i file di questo meme, es. "gatto.jpg + gatto.mp3")
+  nameEl.textContent = [m.vid, m.img, m.aud].filter(Boolean).map((f) => f.name).join(" + ");
+
   desc.textContent = (m.img && m.img.description) || (m.vid && m.vid.description) || (m.aud && m.aud.description) || "";
   if (m.txt) {
-    try { const r = await fetch(media(m.txt.id)); if (r.ok && memes[idx] === m) desc.textContent = (await r.text()).trim(); } catch {}
+    try { const r = await fetch(media(m.txt.id)); if (r.ok && memes[i] === m) desc.textContent = (await r.text()).trim(); } catch {}
   }
 }
-
-function seededRandom(seed) {
-  const x = Math.sin(seed) * 10000;
-  return x - Math.floor(x);
-}
-
-function dailyRandomIndex() {
-  if (!memes.length) return 0;
-
-  const todaySeed = dayNumber();
-  let index = Math.floor(seededRandom(todaySeed) * memes.length);
-
-  if (memes.length > 1) {
-    const yesterdayIndex = Math.floor(
-      seededRandom(todaySeed - 1) * memes.length
-    );
-
-    if (index === yesterdayIndex) {
-      index = (index + 1) % memes.length;
-    }
-  }
-
-  return index;
-}
-
-const today = () => show(
-  CFG.DAILY === false
-    ? Math.floor(Math.random() * memes.length)
-    : dailyRandomIndex()
-);
 
 playBtn.addEventListener("click", () => {
   if (audio.paused) {
-    audio.play().then(() => (playBtn.textContent = "❚❚ PAUSA")).catch(() => msg("audio non riproducibile"));
+    audio.play().catch(() => { timeEl.textContent = "audio non riproducibile"; });
   } else {
     audio.pause();
-    playBtn.textContent = "▶ ASCOLTA";
   }
 });
 audio.addEventListener("loadedmetadata", () => { timeEl.textContent = `0:00 / ${fmtTime(audio.duration)}`; });
@@ -156,16 +167,16 @@ seek.addEventListener("pointerdown", () => { seeking = true; });
 seek.addEventListener("input", () => { if (audio.duration) audio.currentTime = (Number(seek.value) / 100) * audio.duration; });
 seek.addEventListener("pointerup", () => { seeking = false; });
 vol.addEventListener("input", () => { audio.volume = Number(vol.value); });
-audio.addEventListener("ended", () => { playBtn.textContent = "▶ ASCOLTA"; seek.value = 0; timeEl.textContent = `0:00 / ${fmtTime(audio.duration)}`; });
-
-$("dmPrev").addEventListener("click", () => show(idx - 1));
-$("dmNext").addEventListener("click", () => show(idx + 1));
-$("dmRand").addEventListener("click", () => show(Math.floor(Math.random() * memes.length)));
-$("dmToday").addEventListener("click", () => { offset = 0; today(); });
+audio.addEventListener("play", () => { playBtn.textContent = "❚❚ PAUSA"; player.classList.add("playing"); });
+audio.addEventListener("pause", () => { playBtn.textContent = "▶ ASCOLTA"; player.classList.remove("playing"); });
+audio.addEventListener("ended", () => {
+  playBtn.textContent = "▶ ASCOLTA"; player.classList.remove("playing");
+  seek.value = 0; timeEl.textContent = `0:00 / ${fmtTime(audio.duration)}`;
+});
 
 (async function init() {
   $("dmDate").textContent = new Date().toLocaleDateString("it-IT", { day: "numeric", month: "short", year: "numeric" });
-  if (!CFG.API_KEY || !CFG.FOLDER_ID) { msg("Drive non collegato.<br>Apri <b>daily-meme/config.js</b> e inserisci <b>API_KEY</b> e <b>FOLDER_ID</b>."); return; }
+  if (!CFG.API_KEY || !CFG.FOLDER_ID) { msg("Drive non collegato.<br>Apri <b>config.js</b> e inserisci <b>API_KEY</b> e <b>FOLDER_ID</b>."); return; }
   try {
     const files = await listFiles();
     memes = group(files);
@@ -175,24 +186,8 @@ $("dmToday").addEventListener("click", () => { offset = 0; today(); });
         : "La cartella risulta vuota.<br>Controlla che l'<b>ID</b> in config.js sia quello giusto e che la cartella sia condivisa con <b>chiunque abbia il link</b>.");
       return;
     }
-    countEl.textContent = `${memes.length} meme in archivio`;
-    today();
+    show(todayIndex());
   } catch (e) {
     msg("Non riesco a leggere il Drive.<br>Controlla che la cartella sia condivisa con <b>chiunque abbia il link</b> e che la chiave API sia valida.<br><small>(" + ((e && e.message) || "errore") + ")</small>");
   }
 })();
-
-audio.addEventListener("play", () => {
-  playBtn.textContent = "❚❚ PAUSA";
-  player.classList.add("playing");
-});
-audio.addEventListener("pause", () => {
-  playBtn.textContent = "▶ ASCOLTA";
-  player.classList.remove("playing");
-});
-audio.addEventListener("ended", () => {
-  playBtn.textContent = "▶ ASCOLTA";
-  player.classList.remove("playing");
-  seek.value = 0;
-  timeEl.textContent = `0:00 / ${fmtTime(audio.duration)}`;
-});
