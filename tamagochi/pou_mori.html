@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>POU</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="pou_mori.css?v=1" />
+</head>
+<body>
+  <div class="pou-device">
+    <div class="pou-topbar">
+      <span class="pou-name">mori's pou φ(*￣0￣) // LV.<span id="pouLevel">1</span></span>
+      <span class="pou-best">BEST: <strong id="pouMiniBest">0</strong></span>
+      <button id="pouResetBtn" class="pou-mini-btn" type="button">RESET</button>
+    </div>
+
+    <div class="pou-meters">
+      <div class="meter">
+        <span>♥</span>
+        <div class="bar"><div id="barHunger" class="fill hunger"></div></div>
+      </div>
+      <div class="meter">
+        <span>★</span>
+        <div class="bar"><div id="barFun" class="fill fun"></div></div>
+      </div>
+      <div class="meter">
+        <span>☾</span>
+        <div class="bar"><div id="barEnergy" class="fill energy"></div></div>
+      </div>
+      <div class="meter">
+        <span>✦</span>
+        <div class="bar"><div id="barClean" class="fill clean"></div></div>
+      </div>
+    </div>
+
+    <div class="pou-stage-wrap">
+      <canvas id="pouCanvas" width="300" height="230"></canvas>
+      <div id="pouBubble" class="pou-bubble">Prr! Tocca Pou o premi MINIGIOCO per giocare!</div>
+    </div>
+
+    <div id="miniGameBar" class="pou-minigame-bar hidden">
+      <span>PRESI: <strong id="miniScore">0</strong></span>
+      <button id="stopMiniBtn" class="pou-mini-btn" type="button">ESCI DAL GIOCO</button>
+    </div>
+
+    <div class="pou-actions">
+      <button id="btnFeed" class="pou-btn pink" type="button">🍆 CIBO</button>
+      <button id="btnPlay" class="pou-btn green" type="button">🎾 MINIGIOCO</button>
+      <button id="btnSleep" class="pou-btn" type="button">☾ NANNA</button>
+      <button id="btnWash" class="pou-btn" type="button">🫧 LAVA</button>
+    </div>
+  </div>
+
+  <script src="pou_mori.js?v=1"></script>
+</body>
+</html>
