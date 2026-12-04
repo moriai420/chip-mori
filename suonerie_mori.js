@@ -1,299 +1,700 @@
-// SUONERIE // carica un audio, scegli il pezzo (max 29 s) e crea un file .m4r da salvare su iPhone
-//MUX-START
-function u32(n) { return [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255]; }
-function u16(n) { return [(n >>> 8) & 255, n & 255]; }
-function cat(parts) {
-  let len = 0; parts.forEach((p) => (len += p.length));
-  const out = new Uint8Array(len); let o = 0;
-  parts.forEach((p) => { out.set(p, o); o += p.length; });
-  return out;
-}
-function box(type, ...payload) {
-  const body = cat(payload.map((p) => (p instanceof Uint8Array ? p : Uint8Array.from(p))));
-  return cat([Uint8Array.from(u32(body.length + 8)), Uint8Array.from([...type].map((c) => c.charCodeAt(0))), body]);
-}
-function fullBox(type, version, flags, ...payload) { return box(type, [version, (flags >> 16) & 255, (flags >> 8) & 255, flags & 255], ...payload); }
-function desc(tag, ...payload) {
-  const body = cat(payload.map((p) => (p instanceof Uint8Array ? p : Uint8Array.from(p))));
-  return cat([Uint8Array.from([tag, body.length]), body]);
-}
-
-// frames: array di Uint8Array (frame AAC grezzi da 1024 campioni), asc: AudioSpecificConfig
-function muxM4A(frames, sampleRate, channels, asc) {
-  const n = frames.length, dur = n * 1024;
-  const esds = fullBox("esds", 0, 0,
-    desc(0x03, [0, 0, 0],
-      desc(0x04, [0x40, 0x15, 0, 0, 0], u32(0), u32(0), desc(0x05, asc)),
-      desc(0x06, [0x02])));
-  const mp4a = box("mp4a", [0, 0, 0, 0, 0, 0], u16(1), [0, 0, 0, 0, 0, 0, 0, 0], u16(channels), u16(16), u16(0), u16(0), u32(sampleRate * 65536 >>> 0), esds);
-  const sizes = new Uint8Array(n * 4);
-  frames.forEach((f, i) => sizes.set(u32(f.length), i * 4));
-  const stbl = (offset) => box("stbl",
-    fullBox("stsd", 0, 0, u32(1), mp4a),
-    fullBox("stts", 0, 0, u32(1), u32(n), u32(1024)),
-    fullBox("stsc", 0, 0, u32(1), u32(1), u32(n), u32(1)),
-    fullBox("stsz", 0, 0, u32(0), u32(n), sizes),
-    fullBox("stco", 0, 0, u32(1), u32(offset)));
-  const matrix = [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x40, 0, 0, 0];
-  const moov = (offset) => box("moov",
-    fullBox("mvhd", 0, 0, u32(0), u32(0), u32(sampleRate), u32(dur), u32(0x00010000), u16(0x0100), u16(0), u32(0), u32(0), matrix, new Uint8Array(24), u32(2)),
-    box("trak",
-      fullBox("tkhd", 0, 3, u32(0), u32(0), u32(1), u32(0), u32(dur), u32(0), u32(0), u16(0), u16(0), u16(0x0100), u16(0), matrix, u32(0), u32(0)),
-      box("mdia",
-        fullBox("mdhd", 0, 0, u32(0), u32(0), u32(sampleRate), u32(dur), u16(0x55c4), u16(0)),
-        fullBox("hdlr", 0, 0, u32(0), [..."soun"].map((c) => c.charCodeAt(0)), u32(0), u32(0), u32(0), [0x53, 0x6f, 0x75, 0x6e, 0x64, 0]),
-        box("minf",
-          fullBox("smhd", 0, 0, u16(0), u16(0)),
-          box("dinf", fullBox("dref", 0, 0, u32(1), fullBox("url ", 0, 1))),
-          stbl(offset)))));
-  const ftyp = box("ftyp", [..."M4A "].map((c) => c.charCodeAt(0)), u32(0), [..."M4A mp42isom"].map((c) => c.charCodeAt(0)));
-  const moovSize = moov(0).length;
-  const offset = ftyp.length + moovSize + 8;
-  const mdatBody = cat(frames);
-  return cat([ftyp, moov(offset), cat([Uint8Array.from(u32(mdatBody.length + 8)), Uint8Array.from([..."mdat"].map((c) => c.charCodeAt(0)))]), mdatBody]);
-}
-//MUX-END
+// SUONERIE
+// carica un audio, scegli il pezzo (max 29 s) e crea un file da salvare su iPhone
 
 (() => {
   const $ = (id) => document.getElementById(id);
+
   const fileIn = $("ringFile");
   if (!fileIn) return;
-  const MAX = 29, SR = 44100;
-  const info = $("ringInfo"), editor = $("ringEditor"), wave = $("ringWave"), wg = wave.getContext("2d");
-  const startR = $("ringStart"), lenR = $("ringLen"), rangeLbl = $("ringRange"), fadeCb = $("ringFade");
-  const playBtn = $("ringPlayBtn"), makeBtn = $("ringMakeBtn"), statusEl = $("ringStatus");
-  const resBox = $("ringResult"), resAudio = $("ringResultAudio"), shareBtn = $("ringShareBtn"), dlLink = $("ringDownload");
 
-  let ctx = null, buf = null, peaks = [], name = "suoneria", start = 0, len = MAX;
-  let src = null, playT0 = 0, playing = false, raf = 0, resultFile = null, resultUrl = "";
+  const MAX = 29;
+  const SR = 44100;
 
-  const getCtx = () => { if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; ctx = new AC(); } if (ctx.state === "suspended") ctx.resume(); return ctx; };
-  const fmt = (s) => { const m = Math.floor(s / 60); return m + ":" + (s - m * 60).toFixed(1).padStart(4, "0"); };
-  const setStatus = (t) => { statusEl.textContent = t || ""; };
+  const info = $("ringInfo");
+  const editor = $("ringEditor");
+  const wave = $("ringWave");
+  const wg = wave.getContext("2d");
 
-  function updateLabel() { rangeLbl.textContent = `${fmt(start)} → ${fmt(start + len)} (${len.toFixed(1)} s)`; }
+  const startR = $("ringStart");
+  const lenR = $("ringLen");
+  const rangeLbl = $("ringRange");
+  const fadeCb = $("ringFade");
+
+  const playBtn = $("ringPlayBtn");
+  const makeBtn = $("ringMakeBtn");
+  const statusEl = $("ringStatus");
+
+  const resBox = $("ringResult");
+  const resAudio = $("ringResultAudio");
+  const shareBtn = $("ringShareBtn");
+  const dlLink = $("ringDownload");
+
+  let audioContext = null;
+  let sourceBuffer = null;
+  let peaks = [];
+  let ringtoneName = "suoneria";
+
+  let start = 0;
+  let length = MAX;
+
+  let previewSource = null;
+  let previewStartTime = 0;
+  let isPlaying = false;
+  let animationId = 0;
+
+  let resultFile = null;
+  let resultUrl = "";
+
+  const getAudioContext = () => {
+    if (!audioContext) {
+      const AudioContextClass =
+        window.AudioContext || window.webkitAudioContext;
+
+      audioContext = new AudioContextClass();
+    }
+
+    if (audioContext.state === "suspended") {
+      audioContext.resume();
+    }
+
+    return audioContext;
+  };
+
+  const formatTime = (seconds) => {
+    const minutes = Math.floor(seconds / 60);
+    const rest = seconds - minutes * 60;
+
+    return `${minutes}:${rest.toFixed(1).padStart(4, "0")}`;
+  };
+
+  const setStatus = (text) => {
+    statusEl.textContent = text || "";
+  };
+
+  function updateRangeLabel() {
+    rangeLbl.textContent =
+      `${formatTime(start)} → ${formatTime(start + length)} ` +
+      `(${length.toFixed(1)} s)`;
+  }
 
   function computePeaks() {
-    const n = 600, ch = buf.numberOfChannels, size = Math.max(1, Math.floor(buf.length / n));
-    peaks = new Array(n).fill(0);
-    for (let c = 0; c < ch; c++) {
-      const d = buf.getChannelData(c);
-      for (let i = 0; i < n; i++) {
-        let m = 0; const from = i * size, to = Math.min(buf.length, from + size);
-        for (let j = from; j < to; j += Math.max(1, (size / 40) | 0)) { const v = Math.abs(d[j]); if (v > m) m = v; }
-        if (m > peaks[i]) peaks[i] = m;
+    const bars = 600;
+    const channels = sourceBuffer.numberOfChannels;
+    const samplesPerBar = Math.max(
+      1,
+      Math.floor(sourceBuffer.length / bars)
+    );
+
+    peaks = new Array(bars).fill(0);
+
+    for (let channel = 0; channel < channels; channel++) {
+      const data = sourceBuffer.getChannelData(channel);
+
+      for (let bar = 0; bar < bars; bar++) {
+        let maximum = 0;
+        const from = bar * samplesPerBar;
+        const to = Math.min(
+          sourceBuffer.length,
+          from + samplesPerBar
+        );
+
+        for (
+          let sample = from;
+          sample < to;
+          sample += Math.max(1, Math.floor(samplesPerBar / 40))
+        ) {
+          const value = Math.abs(data[sample]);
+
+          if (value > maximum) {
+            maximum = value;
+          }
+        }
+
+        if (maximum > peaks[bar]) {
+          peaks[bar] = maximum;
+        }
       }
     }
   }
 
-  function draw(head) {
-    const W = wave.width, H = wave.height;
-    const cs = getComputedStyle(document.documentElement);
-    const bg = cs.getPropertyValue("--lcd-bg").trim() || "#22b3a0", fg = cs.getPropertyValue("--pink").trim() || "#a98bec", soft = cs.getPropertyValue("--pink-soft").trim() || "#d9c8fb";
-    wg.fillStyle = bg; wg.fillRect(0, 0, W, H);
-    if (!buf) return;
-    const x0 = (start / buf.duration) * W, x1 = ((start + len) / buf.duration) * W;
-    wg.fillStyle = "rgba(255,255,255,.18)"; wg.fillRect(x0, 0, x1 - x0, H);
-    peaks.forEach((p, i) => {
-      const h = Math.max(2, p * (H - 10));
-      wg.fillStyle = i >= x0 && i <= x1 ? soft : fg;
-      wg.globalAlpha = i >= x0 && i <= x1 ? 1 : 0.55;
-      wg.fillRect(i, (H - h) / 2, 1, h);
+  function drawWaveform(playhead = null) {
+    const width = wave.width;
+    const height = wave.height;
+
+    const styles = getComputedStyle(document.documentElement);
+
+    const background =
+      styles.getPropertyValue("--lcd-bg").trim() || "#22b3a0";
+    const foreground =
+      styles.getPropertyValue("--pink").trim() || "#a98bec";
+    const soft =
+      styles.getPropertyValue("--pink-soft").trim() || "#d9c8fb";
+
+    wg.fillStyle = background;
+    wg.fillRect(0, 0, width, height);
+
+    if (!sourceBuffer) return;
+
+    const selectionStart = (start / sourceBuffer.duration) * width;
+    const selectionEnd =
+      ((start + length) / sourceBuffer.duration) * width;
+
+    wg.fillStyle = "rgba(255, 255, 255, 0.18)";
+    wg.fillRect(
+      selectionStart,
+      0,
+      selectionEnd - selectionStart,
+      height
+    );
+
+    peaks.forEach((peak, index) => {
+      const barHeight = Math.max(2, peak * (height - 10));
+      const isSelected =
+        index >= selectionStart && index <= selectionEnd;
+
+      wg.fillStyle = isSelected ? soft : foreground;
+      wg.globalAlpha = isSelected ? 1 : 0.55;
+      wg.fillRect(index, (height - barHeight) / 2, 1, barHeight);
     });
+
     wg.globalAlpha = 1;
-    wg.strokeStyle = "#ffffff"; wg.lineWidth = 2; wg.strokeRect(x0 + 1, 1, Math.max(2, x1 - x0 - 2), H - 2);
-    if (head != null) { const hx = ((start + head) / buf.duration) * W; wg.fillStyle = "#fff"; wg.fillRect(hx - 1, 0, 2, H); }
-  }
+    wg.strokeStyle = "#ffffff";
+    wg.lineWidth = 2;
+    wg.strokeRect(
+      selectionStart + 1,
+      1,
+      Math.max(2, selectionEnd - selectionStart - 2),
+      height - 2
+    );
 
-  function setStart(v, fromSlider) {
-    if (!buf) return;
-    start = Math.max(0, Math.min(buf.duration - len, v));
-    if (!fromSlider) startR.value = start;
-    updateLabel(); draw();
-  }
-  function setLen(v) {
-    if (!buf) return;
-    len = Math.max(Math.min(5, buf.duration), Math.min(MAX, buf.duration, v));
-    start = Math.max(0, Math.min(buf.duration - len, start));
-    startR.max = Math.max(0, buf.duration - len); startR.value = start;
-    updateLabel(); draw();
-  }
+    if (playhead !== null) {
+      const playheadX =
+        ((start + playhead) / sourceBuffer.duration) * width;
 
-  function stopPlay() {
-    if (src) { try { src.onended = null; src.stop(); } catch {} src = null; }
-    playing = false; cancelAnimationFrame(raf); playBtn.textContent = "▶ ANTEPRIMA"; draw();
-  }
-  function startPlay() {
-    if (!buf) return;
-    const main = $("audioPlayer"); if (main && !main.paused) main.pause();
-    const ac = getCtx(); src = ac.createBufferSource(); src.buffer = buf;
-    const g = ac.createGain(); src.connect(g); g.connect(ac.destination);
-    const f = fadeCb.checked ? Math.min(0.4, len / 4) : 0, t = ac.currentTime + 0.05;
-    if (f) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + f); g.gain.setValueAtTime(1, t + len - f); g.gain.linearRampToValueAtTime(0, t + len); }
-    src.start(t, start, len); playT0 = t; playing = true; playBtn.textContent = "■ STOP";
-    src.onended = () => stopPlay();
-    const tick = () => { if (!playing) return; draw(Math.max(0, ctx.currentTime - playT0)); raf = requestAnimationFrame(tick); };
-    tick();
-  }
-  playBtn.addEventListener("click", () => (playing ? stopPlay() : startPlay()));
-
-  // ---- caricamento file ----
-  async function decode(ab) {
-    const ac = getCtx();
-    return new Promise((res, rej) => { const p = ac.decodeAudioData(ab, res, rej); if (p && p.catch) p.catch(rej); });
-  }
-  fileIn.addEventListener("change", async () => {
-    const f = fileIn.files && fileIn.files[0]; if (!f) return;
-    stopPlay(); resBox.hidden = true; setStatus("carico e leggo l'audio...");
-    info.textContent = f.name;
-    try {
-      buf = await decode(await f.arrayBuffer());
-    } catch (e) {
-      buf = null; editor.hidden = true; info.textContent = "nessun file caricato.";
-      setStatus("non riesco a leggere questo file. prova con mp3, m4a o wav."); return;
+      wg.fillStyle = "#ffffff";
+      wg.fillRect(playheadX - 1, 0, 2, height);
     }
-    name = f.name.replace(/\.[^.]+$/, "").replace(/[^\w\- ]+/g, "").trim().slice(0, 40) || "suoneria";
-    computePeaks();
-    len = Math.min(MAX, buf.duration); start = 0;
-    lenR.min = Math.min(5, buf.duration); lenR.max = Math.min(MAX, buf.duration); lenR.value = len;
-    startR.max = Math.max(0, buf.duration - len); startR.value = 0;
-    info.textContent = `${f.name} · durata ${fmt(buf.duration)}` + (buf.duration < MAX ? " (più corto di 29 s: uso tutto il brano)" : "");
-    editor.hidden = false; setStatus(""); updateLabel(); draw();
-  });
-  startR.addEventListener("input", () => setStart(Number(startR.value), true));
-  lenR.addEventListener("input", () => setLen(Number(lenR.value)));
-
-  // trascina la zona chiara sull'onda
-  let drag = null;
-  const px = (e) => { const r = wave.getBoundingClientRect(); return ((e.clientX - r.left) / r.width) * buf.duration; };
-  wave.addEventListener("pointerdown", (e) => {
-    if (!buf) return; wave.setPointerCapture(e.pointerId);
-    const t = px(e);
-    drag = t >= start && t <= start + len ? t - start : len / 2;
-    setStart(t - drag);
-  });
-  wave.addEventListener("pointermove", (e) => { if (drag != null && buf) setStart(px(e) - drag); });
-  ["pointerup", "pointercancel"].forEach((n) => wave.addEventListener(n, () => (drag = null)));
-
-  // ---- crea suoneria ----
-  async function renderSel() {
-    const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-    const frames = Math.round(len * SR), off = new OAC(2, frames, SR);
-    const s = off.createBufferSource(); s.buffer = buf;
-    const g = off.createGain(); s.connect(g); g.connect(off.destination);
-    const f = fadeCb.checked ? Math.min(0.4, len / 4) : 0;
-    if (f) { g.gain.setValueAtTime(0, 0); g.gain.linearRampToValueAtTime(1, f); g.gain.setValueAtTime(1, len - f); g.gain.linearRampToValueAtTime(0, len); }
-    s.start(0, start, len);
-    return new Promise((res, rej) => { const p = off.startRendering(); if (p && p.then) p.then(res, rej); else off.oncomplete = (e) => res(e.renderedBuffer); });
   }
 
-  const stripAdts = (u) => (u.length > 7 && u[0] === 0xff && (u[1] & 0xf0) === 0xf0 ? u.subarray(u[1] & 1 ? 7 : 9) : u);
+  function setStart(value, fromSlider = false) {
+    if (!sourceBuffer) return;
 
-  async function encodeAAC(rb) {
-    if (!window.AudioEncoder || !window.AudioData) throw new Error("no webcodecs");
-    const cfgs = [
-      { codec: "mp4a.40.2", sampleRate: rb.sampleRate, numberOfChannels: 2, bitrate: 192000, aac: { format: "aac" } },
-      { codec: "mp4a.40.2", sampleRate: rb.sampleRate, numberOfChannels: 2, bitrate: 192000 }
-    ];
-    let cfg = null;
-    for (const c of cfgs) { try { const s = await AudioEncoder.isConfigSupported(c); if (s && s.supported) { cfg = c; break; } } catch {} }
-    if (!cfg) throw new Error("aac non supportato");
-    const frames = []; let asc = null, err = null;
-    const enc = new AudioEncoder({
-      output: (chunk, meta) => {
-        const u = new Uint8Array(chunk.byteLength); chunk.copyTo(u); frames.push(stripAdts(u));
-        const d = meta && meta.decoderConfig && meta.decoderConfig.description;
-        if (d && !asc) asc = (ArrayBuffer.isView(d) ? new Uint8Array(d.buffer, d.byteOffset, d.byteLength) : new Uint8Array(d)).slice();
-      },
-      error: (e) => { err = e; }
+    start = Math.max(
+      0,
+      Math.min(sourceBuffer.duration - length, value)
+    );
+
+    if (!fromSlider) {
+      startR.value = start;
+    }
+
+    updateRangeLabel();
+    drawWaveform();
+  }
+
+  function setLength(value) {
+    if (!sourceBuffer) return;
+
+    length = Math.max(
+      Math.min(5, sourceBuffer.duration),
+      Math.min(MAX, sourceBuffer.duration, value)
+    );
+
+    start = Math.max(
+      0,
+      Math.min(sourceBuffer.duration - length, start)
+    );
+
+    startR.max = Math.max(0, sourceBuffer.duration - length);
+    startR.value = start;
+
+    updateRangeLabel();
+    drawWaveform();
+  }
+
+  function stopPreview() {
+    if (previewSource) {
+      try {
+        previewSource.onended = null;
+        previewSource.stop();
+      } catch {}
+
+      previewSource = null;
+    }
+
+    isPlaying = false;
+    cancelAnimationFrame(animationId);
+    playBtn.textContent = "▶ ANTEPRIMA";
+    drawWaveform();
+  }
+
+  function startPreview() {
+    if (!sourceBuffer) return;
+
+    const mainAudio = $("audioPlayer");
+
+    if (mainAudio && !mainAudio.paused) {
+      mainAudio.pause();
+    }
+
+    const context = getAudioContext();
+
+    previewSource = context.createBufferSource();
+    previewSource.buffer = sourceBuffer;
+
+    const gain = context.createGain();
+    previewSource.connect(gain);
+    gain.connect(context.destination);
+
+    const fade =
+      fadeCb.checked ? Math.min(0.4, length / 4) : 0;
+    const startTime = context.currentTime + 0.05;
+
+    if (fade) {
+      gain.gain.setValueAtTime(0, startTime);
+      gain.gain.linearRampToValueAtTime(
+        1,
+        startTime + fade
+      );
+      gain.gain.setValueAtTime(
+        1,
+        startTime + length - fade
+      );
+      gain.gain.linearRampToValueAtTime(
+        0,
+        startTime + length
+      );
+    }
+
+    previewSource.start(startTime, start, length);
+    previewStartTime = startTime;
+    isPlaying = true;
+    playBtn.textContent = "■ STOP";
+
+    previewSource.onended = stopPreview;
+
+    const updatePlayhead = () => {
+      if (!isPlaying) return;
+
+      drawWaveform(
+        Math.max(0, context.currentTime - previewStartTime)
+      );
+
+      animationId = requestAnimationFrame(updatePlayhead);
+    };
+
+    updatePlayhead();
+  }
+
+  playBtn.addEventListener("click", () => {
+    if (isPlaying) {
+      stopPreview();
+    } else {
+      startPreview();
+    }
+  });
+
+  async function decodeAudio(arrayBuffer) {
+    const context = getAudioContext();
+
+    return new Promise((resolve, reject) => {
+      const promise = context.decodeAudioData(
+        arrayBuffer,
+        resolve,
+        reject
+      );
+
+      if (promise && promise.catch) {
+        promise.catch(reject);
+      }
     });
-    enc.configure(cfg);
-    const L = rb.getChannelData(0), R = rb.numberOfChannels > 1 ? rb.getChannelData(1) : L, N = rb.length, STEP = 4096;
-    for (let i = 0; i < N; i += STEP) {
-      const m = Math.min(STEP, N - i), data = new Float32Array(m * 2);
-      data.set(L.subarray(i, i + m), 0); data.set(R.subarray(i, i + m), m);
-      const ad = new AudioData({ format: "f32-planar", sampleRate: rb.sampleRate, numberOfFrames: m, numberOfChannels: 2, timestamp: Math.round((i / rb.sampleRate) * 1e6), data });
-      enc.encode(ad); ad.close();
-      if (err) throw err;
-    }
-    await enc.flush(); enc.close();
-    if (err || !frames.length) throw err || new Error("nessun frame");
-    if (!asc) asc = Uint8Array.from([0x12, 0x10]); // AAC-LC, 44.1 kHz, stereo
-    return new Blob([muxM4A(frames, rb.sampleRate, 2, asc)], { type: "audio/mp4" });
   }
 
-  // alternativa (Safari più vecchi): registra l'anteprima in tempo reale come AAC
-  async function recordAAC(rb) {
-    if (!window.MediaRecorder) throw new Error("no recorder");
-    const mime = ["audio/mp4;codecs=mp4a.40.2", "audio/mp4", "audio/aac"].find((m) => MediaRecorder.isTypeSupported(m));
-    if (!mime) throw new Error("no mp4 recorder");
-    const ac = getCtx(), dest = ac.createMediaStreamDestination(), s = ac.createBufferSource();
-    s.buffer = rb; s.connect(dest);
-    const rec = new MediaRecorder(dest.stream, { mimeType: mime, audioBitsPerSecond: 192000 }), chunks = [];
-    rec.ondataavailable = (e) => e.data && e.data.size && chunks.push(e.data);
-    const done = new Promise((r) => (rec.onstop = r));
-    rec.start(); s.start();
-    let left = Math.round(rb.duration);
-    const iv = setInterval(() => { left--; setStatus(`registro la suoneria in tempo reale... ancora ${Math.max(0, left)} s (tieni aperta la pagina)`); }, 1000);
-    await new Promise((r) => (s.onended = r));
-    setTimeout(() => rec.stop(), 200); await done; clearInterval(iv);
-    return new Blob(chunks, { type: "audio/mp4" });
+  fileIn.addEventListener("change", async () => {
+    const file = fileIn.files && fileIn.files[0];
+
+    if (!file) return;
+
+    stopPreview();
+    resBox.hidden = true;
+    setStatus("carico e leggo l’audio...");
+
+    info.textContent = file.name;
+
+    try {
+      sourceBuffer = await decodeAudio(await file.arrayBuffer());
+    } catch (error) {
+      console.error(error);
+
+      sourceBuffer = null;
+      editor.hidden = true;
+      info.textContent = "nessun file caricato.";
+      setStatus(
+        "non riesco a leggere questo file. prova con mp3, m4a o wav."
+      );
+
+      return;
+    }
+
+    ringtoneName =
+      file.name
+        .replace(/\.[^.]+$/, "")
+        .replace(/[^\w\- ]+/g, "")
+        .trim()
+        .slice(0, 40) || "suoneria";
+
+    computePeaks();
+
+    length = Math.min(MAX, sourceBuffer.duration);
+    start = 0;
+
+    lenR.min = Math.min(5, sourceBuffer.duration);
+    lenR.max = Math.min(MAX, sourceBuffer.duration);
+    lenR.value = length;
+
+    startR.max = Math.max(0, sourceBuffer.duration - length);
+    startR.value = 0;
+
+    info.textContent =
+      `${file.name} · durata ${formatTime(sourceBuffer.duration)}` +
+      (sourceBuffer.duration < MAX
+        ? " (più corto di 29 s: uso tutto il brano)"
+        : "");
+
+    editor.hidden = false;
+    setStatus("");
+    updateRangeLabel();
+    drawWaveform();
+  });
+
+  startR.addEventListener("input", () => {
+    setStart(Number(startR.value), true);
+  });
+
+  lenR.addEventListener("input", () => {
+    setLength(Number(lenR.value));
+  });
+
+  let dragOffset = null;
+
+  const pointerToTime = (event) => {
+    const rectangle = wave.getBoundingClientRect();
+
+    return (
+      ((event.clientX - rectangle.left) / rectangle.width) *
+      sourceBuffer.duration
+    );
+  };
+
+  wave.addEventListener("pointerdown", (event) => {
+    if (!sourceBuffer) return;
+
+    wave.setPointerCapture(event.pointerId);
+
+    const clickedTime = pointerToTime(event);
+
+    dragOffset =
+      clickedTime >= start && clickedTime <= start + length
+        ? clickedTime - start
+        : length / 2;
+
+    setStart(clickedTime - dragOffset);
+  });
+
+  wave.addEventListener("pointermove", (event) => {
+    if (dragOffset === null || !sourceBuffer) return;
+
+    setStart(pointerToTime(event) - dragOffset);
+  });
+
+  ["pointerup", "pointercancel"].forEach((eventName) => {
+    wave.addEventListener(eventName, () => {
+      dragOffset = null;
+    });
+  });
+
+  async function renderSelection() {
+    const OfflineAudioContextClass =
+      window.OfflineAudioContext || window.webkitOfflineAudioContext;
+
+    const frameCount = Math.round(length * SR);
+    const offlineContext = new OfflineAudioContextClass(
+      2,
+      frameCount,
+      SR
+    );
+
+    const source = offlineContext.createBufferSource();
+    source.buffer = sourceBuffer;
+
+    const gain = offlineContext.createGain();
+    source.connect(gain);
+    gain.connect(offlineContext.destination);
+
+    const fade =
+      fadeCb.checked ? Math.min(0.4, length / 4) : 0;
+
+    if (fade) {
+      gain.gain.setValueAtTime(0, 0);
+      gain.gain.linearRampToValueAtTime(1, fade);
+      gain.gain.setValueAtTime(1, length - fade);
+      gain.gain.linearRampToValueAtTime(0, length);
+    }
+
+    source.start(0, start, length);
+
+    return offlineContext.startRendering();
   }
 
-  function encodeWav(rb) {
-    const n = rb.length, ch = 2, out = new DataView(new ArrayBuffer(44 + n * ch * 2));
-    const w = (o, s) => [...s].forEach((c, i) => out.setUint8(o + i, c.charCodeAt(0)));
-    w(0, "RIFF"); out.setUint32(4, 36 + n * ch * 2, true); w(8, "WAVEfmt "); out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, ch, true);
-    out.setUint32(24, rb.sampleRate, true); out.setUint32(28, rb.sampleRate * ch * 2, true); out.setUint16(32, ch * 2, true); out.setUint16(34, 16, true); w(36, "data"); out.setUint32(40, n * ch * 2, true);
-    const L = rb.getChannelData(0), R = rb.numberOfChannels > 1 ? rb.getChannelData(1) : L;
-    for (let i = 0, o = 44; i < n; i++, o += 4) {
-      out.setInt16(o, Math.max(-1, Math.min(1, L[i])) * 32767, true); out.setInt16(o + 2, Math.max(-1, Math.min(1, R[i])) * 32767, true);
+  async function recordSelection(audioBuffer) {
+    if (!window.MediaRecorder) {
+      throw new Error("MediaRecorder non supportato");
     }
-    return new Blob([out.buffer], { type: "audio/wav" });
+
+    const mimeTypes = [
+      "audio/mp4;codecs=mp4a.40.2",
+      "audio/mp4",
+      "audio/aac"
+    ];
+
+    const mimeType = mimeTypes.find((type) =>
+      MediaRecorder.isTypeSupported(type)
+    );
+
+    if (!mimeType) {
+      throw new Error("Registrazione AAC/MP4 non supportata");
+    }
+
+    const context = getAudioContext();
+    const destination = context.createMediaStreamDestination();
+    const source = context.createBufferSource();
+
+    source.buffer = audioBuffer;
+    source.connect(destination);
+
+    const recorder = new MediaRecorder(destination.stream, {
+      mimeType,
+      audioBitsPerSecond: 128000
+    });
+
+    const chunks = [];
+
+    recorder.ondataavailable = (event) => {
+      if (event.data && event.data.size) {
+        chunks.push(event.data);
+      }
+    };
+
+    const recordingFinished = new Promise((resolve) => {
+      recorder.onstop = resolve;
+    });
+
+    recorder.start();
+
+    await new Promise((resolve) => {
+      source.onended = resolve;
+      source.start();
+    });
+
+    await new Promise((resolve) => setTimeout(resolve, 250));
+
+    recorder.stop();
+    await recordingFinished;
+
+    if (!chunks.length) {
+      throw new Error("Nessun audio registrato");
+    }
+
+    return new Blob(chunks, { type: mimeType });
+  }
+
+  function encodeWav(audioBuffer) {
+    const sampleCount = audioBuffer.length;
+    const channels = 2;
+
+    const bytesPerSample = 2;
+    const dataSize = sampleCount * channels * bytesPerSample;
+    const fileSize = 44 + dataSize;
+
+    const buffer = new ArrayBuffer(fileSize);
+    const view = new DataView(buffer);
+
+    const writeText = (offset, text) => {
+      [...text].forEach((character, index) => {
+        view.setUint8(offset + index, character.charCodeAt(0));
+      });
+    };
+
+    writeText(0, "RIFF");
+    view.setUint32(4, fileSize - 8, true);
+    writeText(8, "WAVE");
+    writeText(12, "fmt ");
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, channels, true);
+    view.setUint32(24, audioBuffer.sampleRate, true);
+    view.setUint32(
+      28,
+      audioBuffer.sampleRate * channels * bytesPerSample,
+      true
+    );
+    view.setUint16(32, channels * bytesPerSample, true);
+    view.setUint16(34, 16, true);
+    writeText(36, "data");
+    view.setUint32(40, dataSize, true);
+
+    const left = audioBuffer.getChannelData(0);
+    const right =
+      audioBuffer.numberOfChannels > 1
+        ? audioBuffer.getChannelData(1)
+        : left;
+
+    let offset = 44;
+
+    for (let sample = 0; sample < sampleCount; sample++) {
+      const leftValue = Math.max(
+        -1,
+        Math.min(1, left[sample])
+      );
+      const rightValue = Math.max(
+        -1,
+        Math.min(1, right[sample])
+      );
+
+      view.setInt16(
+        offset,
+        leftValue * 32767,
+        true
+      );
+      view.setInt16(
+        offset + 2,
+        rightValue * 32767,
+        true
+      );
+
+      offset += 4;
+    }
+
+    return new Blob([buffer], { type: "audio/wav" });
   }
 
   makeBtn.addEventListener("click", async () => {
-    if (!buf) return;
-    stopPlay(); makeBtn.disabled = true; resBox.hidden = true; setStatus("creo la suoneria...");
+    if (!sourceBuffer) return;
+
+    stopPreview();
+    makeBtn.disabled = true;
+    resBox.hidden = true;
+    setStatus("creo la suoneria...");
+
     try {
-      const rb = await renderSel();
-      let blob, ext = "m4r", kind = "";
-      try { blob = await encodeAAC(rb); }
-      catch (e1) {
-        try { setStatus("codifico in AAC..."); blob = await recordAAC(rb); }
-        catch (e2) { blob = encodeWav(rb); ext = "wav"; kind = "wav"; }
+      const renderedBuffer = await renderSelection();
+
+      let blob;
+      let extension = "m4r";
+      let kind = "";
+
+      try {
+        setStatus("registro la suoneria selezionata...");
+        blob = await recordSelection(renderedBuffer);
+      } catch (error) {
+        console.error(error);
+
+        blob = encodeWav(renderedBuffer);
+        extension = "wav";
+        kind = "wav";
       }
-      if (resultUrl) URL.revokeObjectURL(resultUrl);
+
+      if (resultUrl) {
+        URL.revokeObjectURL(resultUrl);
+      }
+
       resultUrl = URL.createObjectURL(blob);
-      const fname = `${name}_suoneria.${ext}`;
-      resultFile = { blob, fname, ext };
+
+      const fileName = `${ringtoneName}_suoneria.${extension}`;
+
+      resultFile = {
+        blob,
+        fname: fileName,
+        ext: extension
+      };
+
       resAudio.src = resultUrl;
-      dlLink.href = resultUrl; dlLink.download = fname;
-      $("ringSteps").hidden = ext === "wav";
-      shareBtn.textContent = ext === "wav" ? "📲 CONDIVIDI IL FILE" : "📲 SALVA SU IPHONE (come suoneria)";
+      dlLink.href = resultUrl;
+      dlLink.download = fileName;
+
+      $("ringSteps").hidden = extension === "wav";
+
+      shareBtn.textContent = extension === "wav"
+        ? "📲 CONDIVIDI IL FILE"
+        : "📲 SALVA SU IPHONE (come suoneria)";
+
       resBox.hidden = false;
-      setStatus(kind === "wav"
-        ? "questo browser non sa creare file AAC: ho salvato un .wav. su iPhone aprilo con GarageBand, oppure riprova da Safari aggiornato."
-        : `fatto! ${fname} · ${len.toFixed(1)} s`);
-      resBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    } catch (e) {
-      setStatus("qualcosa è andato storto nel creare la suoneria. riprova.");
+
+      setStatus(
+        kind === "wav"
+          ? "questo browser non supporta la registrazione AAC: ho creato un .wav. Aprilo con GarageBand oppure riprova da Safari aggiornato."
+          : `fatto! ${fileName} · ${length.toFixed(1)} s`
+      );
+
+      resBox.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest"
+      });
+    } catch (error) {
+      console.error(error);
+      setStatus(
+        "qualcosa è andato storto nel creare la suoneria. riprova."
+      );
     }
+
     makeBtn.disabled = false;
   });
 
   shareBtn.addEventListener("click", async () => {
     if (!resultFile) return;
+
     const { blob, fname, ext } = resultFile;
-    const tries = ext === "wav"
-      ? [new File([blob], fname, { type: "audio/wav" })]
-      : [new File([blob], fname, { type: "audio/x-m4r" }), new File([blob], fname, { type: "audio/mp4" })];
-    for (const f of tries) {
+
+    const filesToTry =
+      ext === "wav"
+        ? [
+            new File([blob], fname, {
+              type: "audio/wav"
+            })
+          ]
+        : [
+            new File([blob], fname, {
+              type: "audio/x-m4r"
+            }),
+            new File([blob], fname, {
+              type: "audio/mp4"
+            })
+          ];
+
+    for (const file of filesToTry) {
       try {
-        if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: fname }); return; }
-      } catch (e) { if (e && e.name === "AbortError") return; }
+        if (
+          navigator.canShare &&
+          navigator.canShare({ files: [file] })
+        ) {
+          await navigator.share({
+            files: [file],
+            title: fname
+          });
+
+          return;
+        }
+      } catch (error) {
+        if (error && error.name === "AbortError") {
+          return;
+        }
+      }
     }
+
     dlLink.click();
-    setStatus("condivisione non disponibile qui: ho scaricato il file. aprilo da File e segui i passaggi qui sotto.");
+
+    setStatus(
+      "condivisione non disponibile qui: ho scaricato il file. aprilo da File e segui i passaggi qui sotto."
+    );
   });
 })();
