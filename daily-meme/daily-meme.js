@@ -212,14 +212,28 @@ async function show(i) {
   stage.appendChild(img);
 }
 
-const blob = await fetch(media(m.aud.id), { headers: authHeaders() })
-  .then(r => {
-    if (!r.ok) throw new Error("Audio non accessibile");
-    return r.blob();
-  });
+if (m.aud) {
+  const badge = document.createElement("div");
+  badge.className = "dm-audio-badge";
+  badge.textContent = "🔊 AUDIO MEME";
+  stage.appendChild(badge);
 
-audio.src = URL.createObjectURL(blob);
+  player.hidden = false;
+  player.classList.toggle("hero", !m.img && !m.vid);
+  audio.volume = Number(vol.value);
 
+  const response = await fetch(media(m.aud.id), { headers: authHeaders() });
+
+  if (!response.ok) {
+    throw new Error("Audio non accessibile: " + response.status);
+  }
+
+  const blob = await response.blob();
+  audio.src = URL.createObjectURL(blob);
+} else {
+  player.hidden = true;
+  player.classList.remove("hero");
+}
 
   // nome del file (tutti i file di questo meme, es. "gatto.jpg + gatto.mp3")
   nameEl.textContent = [m.vid, m.img, m.aud].filter(Boolean).map((f) => f.name).join(" + ");
@@ -274,76 +288,79 @@ async function show(i) {
   resetAudio();
   stage.innerHTML = "";
 
-  if (m.vid) {
-    const vid = document.createElement("video");
-    vid.controls = true;
-    vid.playsInline = true;
-    vid.preload = "metadata";
+  try {
+    if (m.vid) {
+      const vid = document.createElement("video");
+      vid.controls = true;
+      vid.playsInline = true;
+      vid.preload = "metadata";
 
-    const blob = await fetch(media(m.vid.id), { headers: authHeaders() })
-      .then(r => {
-        if (!r.ok) throw new Error("Video non accessibile");
-        return r.blob();
-      });
+      const response = await fetch(media(m.vid.id), { headers: authHeaders() });
 
-    vid.src = URL.createObjectURL(blob);
-    stage.appendChild(vid);
-  }
+      if (!response.ok) throw new Error("Video non accessibile: " + response.status);
 
-  if (m.img) {
-    const img = new Image();
-    img.alt = m.key;
+      const blob = await response.blob();
+      vid.src = URL.createObjectURL(blob);
+      stage.appendChild(vid);
+    }
 
-    const blob = await fetch(media(m.img.id), { headers: authHeaders() })
-      .then(r => {
-        if (!r.ok) throw new Error("Immagine non accessibile");
-        return r.blob();
-      });
+    if (m.img) {
+      const img = new Image();
+      img.alt = m.key;
 
-    img.src = URL.createObjectURL(blob);
-    stage.appendChild(img);
-  }
+      const response = await fetch(media(m.img.id), { headers: authHeaders() });
 
-  if (m.aud) {
-    const badge = document.createElement("div");
-    badge.className = "dm-audio-badge";
-    badge.textContent = "🔊 AUDIO MEME";
-    stage.appendChild(badge);
+      if (!response.ok) throw new Error("Immagine non accessibile: " + response.status);
 
-    player.hidden = false;
-    player.classList.toggle("hero", !m.img && !m.vid);
-    audio.volume = Number(vol.value);
+      const blob = await response.blob();
+      img.src = URL.createObjectURL(blob);
+      stage.appendChild(img);
+    }
 
-    const blob = await fetch(media(m.aud.id), { headers: authHeaders() })
-      .then(r => {
-        if (!r.ok) throw new Error("Audio non accessibile");
-        return r.blob();
-      });
+    if (m.aud) {
+      const badge = document.createElement("div");
+      badge.className = "dm-audio-badge";
+      badge.textContent = "🔊 AUDIO MEME";
+      stage.appendChild(badge);
 
-    audio.src = URL.createObjectURL(blob);
-  } else {
-    player.hidden = true;
-    player.classList.remove("hero");
-  }
+      player.hidden = false;
+      player.classList.toggle("hero", !m.img && !m.vid);
+      audio.volume = Number(vol.value);
 
-  nameEl.textContent = [m.vid, m.img, m.aud]
-    .filter(Boolean)
-    .map(f => f.name)
-    .join(" + ");
+      const response = await fetch(media(m.aud.id), { headers: authHeaders() });
 
-  desc.textContent =
-    (m.img && m.img.description) ||
-    (m.vid && m.vid.description) ||
-    (m.aud && m.aud.description) ||
-    "";
-
-  if (m.txt) {
-    try {
-      const r = await fetch(media(m.txt.id), { headers: authHeaders() });
-
-      if (r.ok && memes[i] === m) {
-        desc.textContent = (await r.text()).trim();
+      if (!response.ok) {
+        throw new Error("Audio non accessibile: " + response.status);
       }
-    } catch {}
+
+      const blob = await response.blob();
+      audio.src = URL.createObjectURL(blob);
+    } else {
+      player.hidden = true;
+      player.classList.remove("hero");
+    }
+
+    nameEl.textContent = [m.vid, m.img, m.aud]
+      .filter(Boolean)
+      .map(f => f.name)
+      .join(" + ");
+
+    desc.textContent =
+      (m.img && m.img.description) ||
+      (m.vid && m.vid.description) ||
+      (m.aud && m.aud.description) ||
+      "";
+
+    if (m.txt) {
+      const response = await fetch(media(m.txt.id), { headers: authHeaders() });
+
+      if (response.ok && memes[i] === m) {
+        desc.textContent = (await response.text()).trim();
+      }
+    }
+  } catch (error) {
+    console.error(error);
+    msg("Non riesco a mostrare questo meme.<br><small>" + error.message + "</small>");
   }
 }
+  
