@@ -21,7 +21,35 @@ const authHeaders = () => ({
 
 const media = (id) => `${API}/${id}?alt=media`;
 
-function requestAccess() {
+const STORAGE_KEY = "daily_meme_google_auth";
+
+function saveAuth(response) {
+  const expiresAt = Date.now() + (Number(response.expires_in || 3600) * 1000) - 60000;
+
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({
+    accessToken: response.access_token,
+    expiresAt: expiresAt,
+    email: response.email || ""
+  }));
+
+  accessToken = response.access_token;
+}
+
+function loadSavedAuth() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+
+    if (!saved || !saved.accessToken) return null;
+    if (Date.now() >= saved.expiresAt) return null;
+
+    accessToken = saved.accessToken;
+    return saved;
+  } catch {
+    return null;
+  }
+}
+
+function requestAccess(options = {}) {
   return new Promise((resolve, reject) => {
     if (!window.google?.accounts?.oauth2) {
       reject(new Error("Google Identity Services non caricato"));
@@ -30,20 +58,22 @@ function requestAccess() {
 
     if (!tokenClient) {
       tokenClient = google.accounts.oauth2.initTokenClient({
-        client_ID: CFG.CLIENT_ID,
+        client_id: CFG.CLIENT_ID,
         scope: SCOPES,
         callback: (response) => {
           if (response.error) {
-            reject(new Error(response.error));
+            localStorage.removeItem(STORAGE_KEY);
+            reject(new Error(response.error + " - " + (response.error_description || "")));
             return;
           }
-          accessToken = response.access_token;
+
+          saveAuth(response);
           resolve(accessToken);
         }
       });
     }
 
-    tokenClient.requestAccessToken();
+    tokenClient.requestAccessToken(options);
   });
 }
 
@@ -224,33 +254,96 @@ audio.addEventListener("ended", () => {
   seek.value = 0; timeEl.textContent = `0:00 / ${fmtTime(audio.duration)}`;
 });
 
-(async function init() {
-  $("dmDate").textContent = new Date().toLocaleDateString("it-IT", {
-    day: "numeric",
-    month: "short",
-    year: "numeric"
-  });
+// da cambiare intero 
+$("dmChangeAccount").addEventListener("click", () => {
+  localStorage.removeItem(STORAGE_KEY);
+  accessToken = "";
+  tokenClient = null;
 
-  if (!CFG.CLIENT_ID || !CFG.FOLDER_ID) {
-    msg("Configurazione incompleta.<br>Aggiungi <b>CLIENT_ID</b> e <b>FOLDER_ID</b> in config.js.");
-    return;
+  requestAccess({ prompt: "select_account" })
+    .then(() => location.reload())
+    .catch((e) => {
+      msg("Non sono riuscita a cambiare account.<br><small>" + (e.message || "") + "</small>");
+    });
+});
+
+async function show(i) {
+  if (!memes.length) return;
+
+  const m = memes[i];
+  resetAudio();
+  stage.innerHTML = "";
+
+  if (m.vid) {
+    const vid = document.createElement("video");
+    vid.controls = true;
+    vid.playsInline = true;
+    vid.preload = "metadata";
+
+    const blob = await fetch(media(m.vid.id), { headers: authHeaders() })
+      .then(r => {
+        if (!r.ok) throw new Error("Video non accessibile");
+        return r.blob();
+      });
+
+    vid.src = URL.createObjectURL(blob);
+    stage.appendChild(vid);
   }
 
-  try {
-    await requestAccess();
+  if (m.img) {
+    const img = new Image();
+    img.alt = m.key;
 
-    const files = await listFiles();
-    memes = group(files);
+    const blob = await fetch(media(m.img.id), { headers: authHeaders() })
+      .then(r => {
+        if (!r.ok) throw new Error("Immagine non accessibile");
+        return r.blob();
+      });
 
-    if (!memes.length) {
-      msg("Nessun meme accessibile.<br>Controlla che tu sia stato invitato come visualizzatore della cartella Drive.");
-      return;
-    }
-
-    show(todayIndex());
-  } catch (e) {
-    msg("Accesso a Drive non riuscito.<br>Accedi con l’account Google invitato alla cartella.<br><small>" +
-      ((e && e.message) || "errore") +
-      "</small>");
+    img.src = URL.createObjectURL(blob);
+    stage.appendChild(img);
   }
-})();
+
+  if (m.aud) {
+    const badge = document.createElement("div");
+    badge.className = "dm-audio-badge";
+    badge.textContent = "🔊 AUDIO MEME";
+    stage.appendChild(badge);
+
+    player.hidden = false;
+    player.classList.toggle("hero", !m.img && !m.vid);
+    audio.volume = Number(vol.value);
+
+    const blob = await fetch(media(m.aud.id), { headers: authHeaders() })
+      .then(r => {
+        if (!r.ok) throw new Error("Audio non accessibile");
+        return r.blob();
+      });
+
+    audio.src = URL.createObjectURL(blob);
+  } else {
+    player.hidden = true;
+    player.classList.remove("hero");
+  }
+
+  nameEl.textContent = [m.vid, m.img, m.aud]
+    .filter(Boolean)
+    .map(f => f.name)
+    .join(" + ");
+
+  desc.textContent =
+    (m.img && m.img.description) ||
+    (m.vid && m.vid.description) ||
+    (m.aud && m.aud.description) ||
+    "";
+
+  if (m.txt) {
+    try {
+      const r = await fetch(media(m.txt.id), { headers: authHeaders() });
+
+      if (r.ok && memes[i] === m) {
+        desc.textContent = (await r.text()).trim();
+      }
+    } catch {}
+  }
+}
