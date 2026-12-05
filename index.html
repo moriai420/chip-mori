@@ -204,11 +204,11 @@
         </div>
       </section>
 
-      <!-- 4. ARCADE (PAC-MAN + TAMAGOTCHI + BOLLE + COOKING MAMA + EXTRA) -->
+      <!-- 4. ARCADE (PAC-MAN + TAMAGOTCHI + EXTRA) -->
       <section id="tab-arcade" class="panel">
         <div class="window-header">
           <span class="win-title"> XD RETRO_ARCADE.ROM</span>
-          <span class="win-tag">7 GAMES</span>
+          <span class="win-tag">ARCADE</span>
         </div>
         <div class="panel-body">
           <div class="arcade-switcher">
@@ -247,7 +247,7 @@
             ></iframe>
           </div>
 
-          <!-- Game 4: Giochi extra (Galaga, Peggle, Block Blaster) -->
+          <!-- Game 3: Giochi extra (Galaga, Peggle, Block Blaster) -->
           <div id="game-extra" class="game-box">
             <iframe
               id="extraFrame"
@@ -260,7 +260,7 @@
         </div>
       </section>
 
-      <!-- 5. SECRET DIARY (SEMPRE VISIBILE + ELIMINA) -->
+      <!-- 5. SECRET DIARY (SEMPRE VISIBILE + MODIFICA + FOTO + ELIMINA) -->
       <section id="tab-diary" class="panel">
         <div class="window-header">
           <span class="win-title">✎ PRIVATE_DIARY.LOG</span>
@@ -268,7 +268,7 @@
         </div>
         <div class="panel-body">
           <p class="helper-text">
-            Resta salvato qui sul dispositivo e puoi eliminare qualsiasi nota quando vuoi.
+            Resta salvato qui sul dispositivo e puoi modificare o eliminare qualsiasi nota quando vuoi.
           </p>
 
           <div id="dyStats" class="dy-stats"></div>
@@ -290,6 +290,7 @@
             </div>
             <input type="text" id="diaryTitle" class="retro-select" maxlength="60" placeholder="titolo (facoltativo)" />
             <textarea id="diaryInput" rows="5" class="retro-textarea dy-paper" placeholder="scrivi qui quello che ti va..."></textarea>
+
             <div class="dy-count"><span id="dyCount">0 parole</span><span id="dyDraft"></span></div>
             <div class="diary-actions">
               <button type="button" id="saveDiaryBtn" class="retro-btn green-accent">salva nota</button>
@@ -309,7 +310,7 @@
         </div>
       </section>
 
-      <!-- 6. BOX (STRUMENTI UTILI PER LEI - SENZA BUONI E SENZA PERLE) -->
+      <!-- 6. BOX (STRUMENTI UTILI) -->
       <section id="tab-box" class="panel">
         <div class="window-header">
           <span class="win-title">✉ TOOLBOX.DIR</span>
@@ -381,57 +382,58 @@
             <p id="pomoCount" class="helper-text"></p>
           </div>
 
- <!-- LUOGHI: entrambi dentro #box-places così appaiono insieme quando clicchi LUOGHI -->
-<div id="box-places" class="box-sec">
-  <h3 class="box-title">our maps☆ - italy</h3>
-  <div class="places-map-box">
-    <p class="helper-text">mappa posti da visitare/visitati in italia :x</p>
-    <a
-      href="https://maps.app.goo.gl/ys9YyTHhyMTGGzjo8"
-      target="_blank"
-      rel="noopener noreferrer"
-      class="retro-btn pink-accent full-width"
-      style="text-decoration: none; display: block; text-align: center; margin-bottom: 10px;"
-    >
-      ↗ APRI SU MAPS
-    </a>
-    <iframe
-      id="mapsEmbedFrame"
-      src=""
-      title="Mappa luoghi Italia"
-      class="maps-embed-iframe"
-      loading="lazy"
-      referrerpolicy="no-referrer-when-downgrade"
-    ></iframe>
-  </div>
-  <div id="placesList" class="places-list"></div>
+          <!-- LUOGHI -->
+          <div id="box-places" class="box-sec">
+            <h3 class="box-title">our maps☆ - italy</h3>
+            <div class="places-map-box">
+              <p class="helper-text">mappa posti da visitare/visitati in italia :x</p>
+              <a
+                href="https://maps.app.goo.gl/ys9YyTHhyMTGGzjo8"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="retro-btn pink-accent full-width"
+                style="text-decoration: none; display: block; text-align: center; margin-bottom: 10px;"
+              >
+                ↗ APRI SU MAPS
+              </a>
+              <iframe
+                id="mapsEmbedFrame"
+                src=""
+                title="Mappa luoghi Italia"
+                class="maps-embed-iframe"
+                loading="lazy"
+                referrerpolicy="no-referrer-when-downgrade"
+              ></iframe>
+            </div>
+            <div id="placesList" class="places-list"></div>
 
-  <hr class="box-sep" />
+            <hr class="box-sep" />
 
-  <h3 class="box-title">our maps☆ - japan</h3>
-  <div class="places-map-box">
-    <p class="helper-text">mappa posti da visitare in japan :x</p>
-    <a
-      href="https://maps.app.goo.gl/Z8WpcupBGokrsPoN8"
-      target="_blank"
-      rel="noopener noreferrer"
-      class="retro-btn pink-accent full-width"
-      style="text-decoration: none; display: block; text-align: center; margin-bottom: 10px;"
-    >
-      ↗ APRI SU MAPS
-    </a>
-    <iframe
-      id="mapsEmbedFrameJapan"
-      src=""
-      title="Mappa luoghi Giappone"
-      class="maps-embed-iframe"
-      loading="lazy"
-      referrerpolicy="no-referrer-when-downgrade"
-    ></iframe>
-  </div>
-  <div id="placesListJapan" class="places-list"></div>
-</div>
-          <!-- SUONERIE: taglia un audio (29 s) e salvalo come suoneria iPhone -->
+            <h3 class="box-title">our maps☆ - japan</h3>
+            <div class="places-map-box">
+              <p class="helper-text">mappa posti da visitare in japan :x</p>
+              <a
+                href="https://maps.app.goo.gl/Z8WpcupBGokrsPoN8"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="retro-btn pink-accent full-width"
+                style="text-decoration: none; display: block; text-align: center; margin-bottom: 10px;"
+              >
+                ↗ APRI SU MAPS
+              </a>
+              <iframe
+                id="mapsEmbedFrameJapan"
+                src=""
+                title="Mappa luoghi Giappone"
+                class="maps-embed-iframe"
+                loading="lazy"
+                referrerpolicy="no-referrer-when-downgrade"
+              ></iframe>
+            </div>
+            <div id="placesListJapan" class="places-list"></div>
+          </div>
+
+          <!-- SUONERIE -->
           <div id="box-suonerie" class="box-sec">
             <h3 class="box-title">suonerie ♪</h3>
             <p class="helper-text">carica un audio (mp3, m4a, wav, ogg... anche un video), scegli quale pezzo tenere e crea la tua suoneria da 29 secondi.</p>
@@ -453,7 +455,7 @@
                 <button type="button" id="ringMakeBtn" class="retro-btn green-accent">✂ CREA SUONERIA</button>
               </div>
             </div>
-            <a href="conversione/conversione.html" class="mori-ringtone-btn">♪ converti in mp3</a>
+            <a href="conversione/conversione_2.html" class="mori-ringtone-btn">♪ converti audio</a>
             <p id="ringStatus" class="helper-text rg-status" role="status"></p>
 
             <div id="ringResult" class="rg-result" hidden>
@@ -536,24 +538,24 @@
       </div>
     </div>
   </div>
-  
+
   <script src="diario-foto.js"></script>
   <script src="app_mori.js"></script>
   <script src="suonerie_mori.js"></script>
   <script src="daily-meme/bottone.js"></script>
-<script>
-  const EMBED_ITALY = "https://www.google.com/maps/d/u/2/embed?mid=1xCEaxyusZXprX3tg1Ce0ZscNLjPbYjk&ehbc=2E312F"; // es. "https://www.google.com/maps/d/embed?mid=..."
-  const EMBED_JAPAN = "https://www.google.com/maps/d/u/2/embed?mid=1EXKpzqMBNPKgYwg8gIV52kOlgmQVrnI&ehbc=2E312F"; // es. "https://www.google.com/maps/d/embed?mid=..."
+  <script>
+    const EMBED_ITALY = "https://www.google.com/maps/d/u/2/embed?mid=1xCEaxyusZXprX3tg1Ce0ZscNLjPbYjk&ehbc=2E312F";
+    const EMBED_JAPAN = "https://www.google.com/maps/d/u/2/embed?mid=1EXKpzqMBNPKgYwg8gIV52kOlgmQVrnI&ehbc=2E312F";
 
-  const frameItaly = document.getElementById("mapsEmbedFrame");
-  if (frameItaly && EMBED_ITALY) {
-    frameItaly.src = EMBED_ITALY;
-  }
+    const frameItaly = document.getElementById("mapsEmbedFrame");
+    if (frameItaly && EMBED_ITALY) {
+      frameItaly.src = EMBED_ITALY;
+    }
 
-  const frameJapan = document.getElementById("mapsEmbedFrameJapan");
-  if (frameJapan && EMBED_JAPAN) {
-    frameJapan.src = EMBED_JAPAN;
-  }
-</script>
+    const frameJapan = document.getElementById("mapsEmbedFrameJapan");
+    if (frameJapan && EMBED_JAPAN) {
+      frameJapan.src = EMBED_JAPAN;
+    }
+  </script>
 </body>
 </html>

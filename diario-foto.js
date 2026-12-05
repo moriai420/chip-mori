@@ -1,5 +1,4 @@
 // DIARIO // foto nelle note: scelta, riduzione automatica, anteprima, galleria nelle note, zoom al tocco.
-// Va caricato con una riga in index.html (vedi diario-foto-istruzioni.txt). Non tocca altro del sito.
 (() => {
   const MAX_FOTO = 4;                 // foto per nota
   const MAX_LATO = 1000;              // px del lato lungo dopo la riduzione
@@ -14,7 +13,7 @@
   .dy-photo-preview:empty{display:none}
   .dy-thumb{position:relative;width:78px;height:78px;border:2px solid #2c2f36;border-radius:6px;overflow:hidden;background:#1c1c1c}
   .dy-thumb img{width:100%;height:100%;object-fit:cover;display:block}
-  .dy-thumb button{position:absolute;top:2px;right:2px;width:22px;height:22px;border:1px solid #fff;border-radius:50%;background:#ff7a00;color:#fff;font:700 12px/1 "Space Mono",monospace;cursor:pointer;padding:0}
+  .dy-thumb button{position:absolute;top:2px;right:2px;width:22px;height:22px;border:1px solid #fff;border-radius:50%;background:#9b79e8;color:#fff;font:700 12px/1 "Space Mono",monospace;cursor:pointer;padding:0}
   .dy-gallery{margin:8px 0}
   .dy-gallery img{width:96px;height:96px;object-fit:cover;border:2px solid #2c2f36;border-radius:6px;cursor:zoom-in;display:block}
   .dy-gallery.uno img{width:100%;max-width:320px;height:auto;max-height:340px;object-fit:contain;background:#1c1c1c}
@@ -23,10 +22,9 @@
   #dyLightbox{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;padding:14px}
   #dyLightbox.open{display:flex}
   #dyLightbox img{max-width:100%;max-height:100%;object-fit:contain;border-radius:6px}
-  #dyLightbox button{position:absolute;top:12px;right:12px;font:700 12px "Space Mono",monospace;background:#ff7a00;color:#fff;border:1px solid #fff;border-radius:4px;padding:6px 10px;cursor:pointer}`;
+  #dyLightbox button{position:absolute;top:12px;right:12px;font:700 12px "Space Mono",monospace;background:#9b79e8;color:#fff;border:1px solid #fff;border-radius:4px;padding:6px 10px;cursor:pointer}`;
   document.head.appendChild(st);
 
-  // lightbox
   const lb = document.createElement("div");
   lb.id = "dyLightbox";
   lb.innerHTML = '<button type="button">CHIUDI ✕</button><img alt="" />';
@@ -35,7 +33,6 @@
   document.body.appendChild(lb);
   const zoom = (src) => { lbImg.src = src; lb.classList.add("open"); };
 
-  // interfaccia nel modulo di scrittura (prima dei bottoni "salva nota")
   const save = document.getElementById("saveDiaryBtn");
   const actions = save && save.closest(".diary-actions");
   const input = document.createElement("input");
@@ -105,7 +102,7 @@
     disegnaAnteprima();
   });
 
-  // funzioni chiamate dalle poche righe aggiunte in app_maro.js
+  // Funzioni chiamate da app_mori.js
   window.dyFotoGet = () => foto.slice();
   window.dyFotoReset = () => { foto = []; disegnaAnteprima(); };
   window.dyFotoLoad = (arr) => { foto = Array.isArray(arr) ? arr.slice() : []; disegnaAnteprima(); };

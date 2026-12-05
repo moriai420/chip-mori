@@ -36,7 +36,7 @@ const MEMORIES = [
       "assets/foto/mare2.jpg",
       "assets/foto/mare3.jpg",
       "assets/foto/mare4.jpg",
-      "assets/foto/mare5.jpg",
+      "assets/foto/mare5.jpg"
     ],
     description: "berlin loved us <3",
     trackId: "song-1"
@@ -53,7 +53,7 @@ const MEMORIES = [
       "assets/foto/citta4.jpg",
       "assets/foto/citta5.jpg",
       "assets/foto/citta6.jpg",
-      "assets/foto/citta7.jpg",
+      "assets/foto/citta7.jpg"
     ],
     description: "beeeeeeeer ( •̀ ω •́ )✧",
     trackId: "song-2"
@@ -68,7 +68,6 @@ const lsGet = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); r
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
 const uid = (p) => `${p}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
-// Database locale per file pesanti (mp3, copertine, foto caricate dal dispositivo)
 const BLOB_DB_NAME = "mori_blobs_v1";
 const blobDB = (() => {
   let dbPromise = null;
@@ -97,7 +96,6 @@ const blobDB = (() => {
   };
 })();
 
-// Un "ref" è un URL/percorso normale oppure "idb:chiave" (file salvato sul dispositivo)
 const refUrlCache = new Map();
 async function resolveRef(ref) {
   if (!ref) return "";
@@ -128,7 +126,6 @@ async function storeBlob(prefix, blob) {
   return `idb:${key}`;
 }
 
-// Ridimensiona le foto prima di salvarle (le GIF restano com'è per non perdere l'animazione)
 function fileToImageBlob(file, maxSide = 1600, quality = 0.85) {
   return new Promise((resolve) => {
     if (!file.type || !file.type.startsWith("image/") || file.type === "image/gif" || file.type === "image/svg+xml") {
@@ -159,7 +156,6 @@ function flash(el, msg, ms = 3000) {
   flashTimers.set(el, setTimeout(() => { el.textContent = ""; }, ms));
 }
 
-// Bottone "+" che apre/chiude un pannello (nascosto di default)
 function setupPlus(btnId, panelId, onOpen) {
   const btn = byId(btnId), panel = byId(panelId);
   const api = { open() {}, close() {}, toggle() {} };
@@ -180,7 +176,7 @@ function setupPlus(btnId, panelId, onOpen) {
 // ==========================================
 // CODICE INIZIALE + EFFETTO BAKA (2s)
 // ==========================================
-const SECRET_CODE = "2004"; // Cambia qui il codice segreto
+const SECRET_CODE = "2004";
 
 const lockScreen = document.getElementById("lockScreen");
 const secretCodeInput = document.getElementById("secretCodeInput");
@@ -188,7 +184,6 @@ const unlockBtn = document.getElementById("unlockBtn");
 const bakaFlash = document.getElementById("bakaFlash");
 
 let bakaTimer = null;
-
 
 function triggerBaka() {
   if (!bakaFlash) return;
@@ -464,7 +459,7 @@ if (mp3Seek && audio) {
 loadTrack(0, false);
 
 // ==========================================
-// 4b. BRANI AGGIUNTI DA TE (+ copertine) - salvati sul dispositivo
+// 4b. BRANI AGGIUNTI DA TE (+ copertine)
 // ==========================================
 const TRACKS_KEY = "mori_tracks_v2";
 const COVER_OVER_KEY = "mori_cover_over_v1";
@@ -492,12 +487,12 @@ function showCoverOnPlayer(track) {
 }
 
 async function loadCustomTracks() {
-  await Promise.resolve(); // aspetta che tutto lo script sia caricato
+  await Promise.resolve();
   const metas = lsGet(TRACKS_KEY, []);
   const overrides = lsGet(COVER_OVER_KEY, {});
   for (const m of metas) {
     const src = await resolveRef(m.audio);
-    if (!src) continue; // file non più disponibile sul dispositivo
+    if (!src) continue;
     TRACKS.push({
       id: m.id,
       title: m.title,
@@ -625,10 +620,8 @@ function deleteCustomTrack(idx) {
   refreshTrackSelects();
 }
 
-loadCustomTracks();
-
 // ==========================================
-// 5. MEMORIES & MODAL CON CAROSELLO + CANZONE (gallerie salvate sul dispositivo)
+// 5. MEMORIES & MODAL CON CAROSELLO + CANZONE
 // ==========================================
 const GAL_KEY = "mori_galleries_v2";
 const memoriesGrid = document.getElementById("memoriesGrid");
@@ -647,7 +640,6 @@ let activeMemory = null;
 let activePhotoIdx = 0;
 let photoToken = 0;
 
-// Stato: gallerie predefinite (MEMORIES) + modifiche + gallerie nuove
 function galState() {
   const s = lsGet(GAL_KEY, null);
   return {
@@ -834,7 +826,6 @@ if (modal) {
   });
 }
 
-// --- "+" NUOVA GALLERIA ---
 const galleryPanel = setupPlus("galleryPlusBtn", "galleryAddPanel");
 const galleryMsg = byId("galleryMsg");
 
@@ -891,7 +882,6 @@ if (byId("resetGalleriesBtn")) {
   });
 }
 
-// --- MODIFICA GALLERIA (si apre con il bottone dentro la finestra) ---
 const editMsg = byId("editGalleryMsg");
 
 if (byId("saveGalleryEditsBtn")) {
@@ -954,16 +944,17 @@ if (byId("deleteGalleryBtn")) {
     lsSet(GAL_KEY, st);
     activeMemory.photos.forEach(dropRef);
     activeMemory = null;
-    if (modal) modal.classList.add("hidden");
+    closeMemoryModal();
     renderMemoriesGrid();
   });
 }
 
 refreshTrackSelects();
 renderMemoriesGrid();
+loadCustomTracks();
 
 // ==========================================
-// 6. ARCADE GAMES (CUSTOM PAC-MAN + TAMAGOTCHI IFRAME)
+// 6. ARCADE GAMES (CUSTOM PAC-MAN + TAMAGOTCHI + EXTRA)
 // ==========================================
 const subButtons = document.querySelectorAll(".arcade-switcher .retro-btn");
 const gameBoxes = document.querySelectorAll(".game-box");
@@ -982,7 +973,6 @@ subButtons.forEach((btn) => {
   });
 });
 
-// --- CUSTOM PAC-MAN (E, MANU, ELE, GAY) CON GABBIETTA E USCITA GRADUALE ---
 const pacCanvas = document.getElementById("pacCanvas");
 const pacCtx = pacCanvas ? pacCanvas.getContext("2d") : null;
 const pacScoreEl = document.getElementById("pacScore");
@@ -993,7 +983,6 @@ const dpadButtons = document.querySelectorAll(".dpad-btn");
 const TILE = 20;
 const PAC_BEST_KEY = "mori_pacman_best_v1";
 
-// 1 = muro, 0 = puntino, 2 = vuoto, 3 = gabbia, 4 = porta gabbia
 const BASE_MAP = [
   [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
   [1,0,0,0,0,0,0,1,1,0,0,0,0,0,0,1],
@@ -1181,7 +1170,6 @@ function drawPacGame() {
     }
   }
 
-  // Pac-Man
   pacCtx.fillStyle = "#ffd84d";
   pacCtx.beginPath();
   pacCtx.arc(
@@ -1194,7 +1182,6 @@ function drawPacGame() {
   pacCtx.lineTo(pac.x * TILE + TILE / 2, pac.y * TILE + TILE / 2);
   pacCtx.fill();
 
-  // Nemici con nome: E, MANU, ELE, GAY
   rivals.forEach((r) => {
     const cx = r.x * TILE + TILE / 2;
     const cy = r.y * TILE + TILE / 2;
@@ -1242,7 +1229,7 @@ if (startPacBtn) {
 resetPacGame();
 
 // ==========================================
-// 7. DIARIO PRIVATO (SEMPRE VISIBILE + ELIMINA)
+// 7. DIARIO PRIVATO (SEMPRE VISIBILE + MODIFICA + FOTO + ELIMINA)
 // ==========================================
 const DIARY_KEY = "nfc_private_diary_v1";
 const DIARY_DRAFT_KEY = "nfc_private_diary_draft_v1";
@@ -1288,6 +1275,7 @@ function dyNormalize(e) {
   const ts = e.ts || parseInt(String(e.id).split("-")[0], 10) || Date.now();
   return { ...e, ts, title: e.title || "", fav: Boolean(e.fav), edited: Boolean(e.edited) };
 }
+
 function getDiaryEntries() {
   try {
     const list = JSON.parse(localStorage.getItem(DIARY_KEY) || "[]");
@@ -1309,6 +1297,7 @@ function deleteDiaryEntry(id) {
   if (dyEditingId === id) dyResetForm();
   renderDiaryEntries();
 }
+
 function applyMoodPublishedStyle() {
   if (!diaryMood) return;
   diaryMood.classList.add("diary-published-text");
@@ -1318,6 +1307,7 @@ function applyMoodPublishedStyle() {
 
 const dyWords = (s) => (s.trim() ? s.trim().split(/\s+/).length : 0);
 const dyDayKey = (ts) => { const d = new Date(ts); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; };
+
 function dyMoodClass(m) {
   const s = String(m).toLowerCase();
   if (s.includes("chill")) return "dy-m-chill";
@@ -1327,6 +1317,7 @@ function dyMoodClass(m) {
   if (s.includes("tired")) return "dy-m-tired";
   return "";
 }
+
 function dyDayLabel(ts) {
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const d = new Date(ts); d.setHours(0, 0, 0, 0);
@@ -1463,6 +1454,7 @@ function renderDiaryEntries() {
 function dyUpdateCount() {
   if (dyCount && diaryInput) dyCount.textContent = `${dyWords(diaryInput.value)} parole`;
 }
+
 function dyResetForm() {
   dyEditingId = null;
   if (window.dyFotoReset) dyFotoReset();
@@ -1474,9 +1466,10 @@ function dyResetForm() {
   if (dyDraft) dyDraft.textContent = "";
   dyUpdateCount();
 }
+
 function dyStartEdit(entry) {
   dyEditingId = entry.id;
-  diaryInput.value = entry.text;
+  diaryInput.value = entry.text || "";
   diaryTitle.value = entry.title || "";
   diaryMood.value = entry.mood;
   if (window.dyFotoLoad) dyFotoLoad(entry.photos);
@@ -1486,6 +1479,7 @@ function dyStartEdit(entry) {
   diaryInput.scrollIntoView({ behavior: "smooth", block: "center" });
   diaryInput.focus();
 }
+
 function dySaveDraft() {
   if (dyEditingId) return;
   clearTimeout(dyDraftTimer);
@@ -1538,7 +1532,6 @@ if (saveDiaryBtn && diaryInput && diaryMood) {
   diaryTitle.addEventListener("input", dySaveDraft);
   diaryMood.addEventListener("change", dySaveDraft);
 
-  // ripristina bozza
   try {
     const d = JSON.parse(localStorage.getItem(DIARY_DRAFT_KEY) || "null");
     if (d && (d.text || d.title)) {
@@ -1600,11 +1593,7 @@ if (exportDiaryBtn) {
 
 renderDiaryEntries();
 
-
-
-
-
-// ===== EXTRAS: interazioni in più (non toccano la logica esistente) =====
+// ===== EXTRAS: interazioni in più =====
 (() => {
   const $ = (id) => document.getElementById(id);
   let ac = null;
@@ -1620,7 +1609,6 @@ renderDiaryEntries();
   }
   const buzz = (ms) => { try { navigator.vibrate && navigator.vibrate(ms); } catch {} };
 
-  // 1. cuoricini dove tocchi
   const glyphs = ["♥", "✦", "★", "♡"], cols = ["#a98bec", "#d9c8fb", "#22b3a0"];
   document.addEventListener("pointerdown", (e) => {
     if (e.target.closest("input, textarea, select, .bubble-grid, canvas")) return;
@@ -1637,33 +1625,30 @@ renderDiaryEntries();
     }
   }, { passive: true });
 
-  // 2. countdown a compleanno
- const letterBody = document.querySelector("#tab-letter .panel-body");
-if (letterBody) {
-  const box = document.createElement("div");
-  box.className = "countdown";
+  const letterBody = document.querySelector("#tab-letter .panel-body");
+  if (letterBody) {
+    const box = document.createElement("div");
+    box.className = "countdown";
 
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const targetYear = (now.getMonth() > 3 || (now.getMonth() === 3 && now.getDate() > 20))
-    ? now.getFullYear() + 1
-    : now.getFullYear();
-  const targetDate = new Date(targetYear, 3, 20);
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const targetYear = (now.getMonth() > 3 || (now.getMonth() === 3 && now.getDate() > 20))
+      ? now.getFullYear() + 1
+      : now.getFullYear();
+    const targetDate = new Date(targetYear, 3, 20);
+    const days = Math.round((targetDate - today) / 864e5);
 
-  const days = Math.round((targetDate - today) / 864e5);
+    box.innerHTML = days === 0
+      ? "★ <strong>お誕生日おめでとう！！！</strong> ★"
+      : `compleanno tra <strong>${days}</strong> ${days === 1 ? "giorno" : "giorni"} ♥`;
 
-  box.innerHTML = days === 0
-    ? "★ <strong>お誕生日おめでとう！！！</strong> ★"
-    : `compleanno tra <strong>${days}</strong> ${days === 1 ? "giorno" : "giorni"} ♥`;
+    letterBody.prepend(box);
+  }
 
-  letterBody.prepend(box);
-}
-  // 3. barra LCD = play/pausa dal mini player
-  const mini = $("nowPlayingMini"), audio = $("audioPlayer");
-  if (mini && audio) mini.addEventListener("click", () => (audio.paused ? audio.play().catch(() => {}) : audio.pause()));
+  const mini = $("nowPlayingMini"), audioEl = $("audioPlayer");
+  if (mini && audioEl) mini.addEventListener("click", () => (audioEl.paused ? audioEl.play().catch(() => {}) : audioEl.pause()));
 
-  // 4. memories: swipe sulla foto + tastiera
-  const photo = $("modalPhoto"), modal = $("memoryModal");
+  const photo = $("modalPhoto"), memModal = $("memoryModal");
   if (photo) {
     let sx = 0;
     photo.addEventListener("touchstart", (e) => (sx = e.touches[0].clientX), { passive: true });
@@ -1673,13 +1658,12 @@ if (letterBody) {
     });
   }
   document.addEventListener("keydown", (e) => {
-    if (!modal || modal.classList.contains("hidden")) return;
+    if (!memModal || memModal.classList.contains("hidden")) return;
     if (e.key === "ArrowRight") $("nextPhotoBtn").click();
     if (e.key === "ArrowLeft") $("prevPhotoBtn").click();
     if (e.key === "Escape") $("closeModalBtn").click();
   });
 
-  // 5. Pac-Man: swipe sul canvas (iPhone/iPad)
   const pc = $("pacCanvas");
   if (pc && typeof setPacDir === "function") {
     let tx = 0, ty = 0;
@@ -1693,9 +1677,8 @@ if (letterBody) {
   const hint = document.querySelector("#game-pacman .helper-text");
   if (hint) hint.textContent = "Frecce, pulsanti o swipe sul gioco. Nemici: E, MANU, ELE, GAY.";
 
-  // 6. bubble wrap infinito
   const grid = $("bubbleGrid"), cnt = $("bubbleCount"), tot = $("bubbleTotal"), KEY = "mori_bubbles_total_v1";
-  if (grid) {
+  if (grid && cnt && tot) {
     let total = Number(localStorage.getItem(KEY) || 0), left = 0;
     const N = () => (window.innerWidth >= 700 ? 64 : 48);
     const fill = () => {
@@ -1716,43 +1699,45 @@ if (letterBody) {
     grid.addEventListener("pointerdown", (e) => { down = true; popEl(e.target); });
     grid.addEventListener("pointermove", (e) => { if (down) popEl(document.elementFromPoint(e.clientX, e.clientY)); });
     ["pointerup", "pointercancel", "pointerleave"].forEach((t) => grid.addEventListener(t, () => (down = false)));
-    $("resetBubblesBtn").addEventListener("click", fill);
+    const resetBtn = $("resetBubblesBtn");
+    if (resetBtn) resetBtn.addEventListener("click", fill);
     tot.textContent = total; fill();
   }
 })();
-// ===== EXTRAS 2: personalizza qui i testi! =====
+
+// ===== EXTRAS 2 =====
 const OPEN_WHEN = [];
 const FORTUNES = [
-"oggi qualcuno ti penserà senza motivo, poi si ricorderà di quanto ti ama e sorriderà come una baby. 💗",
-"amore, anche nei giorni più normali riesci a essere la mia parte preferita.",
-"ti aspetta una giornata bella, ma non quanto quando finalmente ci vediamo.",
-"ogni tanto il mio cervello tira fuori un ricordo di te. oggi potrebbe succedere anche al tuo. ♡",
-"piccolino, se oggi ti sembra di non combinare niente ricordati che hai già reso felice una persona semplicemente esistendo.",
-"la fortuna oggi è dalla tua parte. io invece sono sempre dalla tua, anche quando hai torto.",
-"oggi riceverai un abbraccio, magari non subito, ma sappi che te ne devo già tantissimi.",
-"amore, non serve fare qualcosa di speciale per farmi innamorare ancora di te. mi basta che tu sia tu.",
-"sei il mio buongiorno preferito, anche quando arriva alle quattro del pomeriggio.",
-"oggi qualcuno avrà voglia di sentirti parlare per ore, anche se stai raccontando una cosa completamente senza senso.",
-"piccolina, il mondo può aspettare. io intanto ti mando un bacio.",
-"la tua fortuna è avere qualcuno che ti ama anche quando sei insopportabile. e sì, sono io.",
-"oggi ti meriti tutte le cose belle che spesso dimentichi di desiderare.",
-"se potessi conservare un momento della giornata, sceglierei sempre uno di quelli passati con te.",
-"amore, sei una delle coincidenze più belle che mi siano capitate. 💞",
-"anche se oggi non ci vediamo, sappi che da qualche parte c'è una persona che vorrebbe averti vicino.",
-"il tuo sorriso ha un effetto collaterale: mi fa dimenticare cosa stavo dicendo.",
-"oggi non devi essere perfetto, devi solo essere il mio solito adorabile disastro.",
-"piccolino, ti amo anche quando dici una cosa e due secondi dopo ne dici un'altra completamente diversa.",
-"la giornata sarà migliore quando potrò raccontarti tutto e chiederti com'è andata la tua.",
-"se ti senti un po' perso, vieni da me. non so sempre cosa dire, ma so sempre quanto ti voglio bene.",
-"oggi ti aspetta una piccola felicità. magari una chiamata, un messaggio o semplicemente sapere che ci sono.",
-"non so cosa abbia fatto per meritarmi una persona come te, ma non ho intenzione di lamentarmi.",
-"sei bellissimo anche quando non te ne accorgi. soprattutto quando non te ne accorgi.",
-"ti auguro una giornata leggera, amore. e se non lo sarà, almeno avrai me a romperti le scatole.",
-"ogni ricordo con te è una piccola cosa che vorrei rivivere almeno altre cento volte.",
-"buona fortuna amore, anche se la fortuna più grande è averti incontrato.",
-"oggi ricordati di quanto vali. e se te ne dimentichi, te lo ricordo io.",
-"non importa quanto sia lunga la giornata: c'è sempre un momento in cui non vedo l'ora di sentirti.",
-"ti amo ++++++++. e questa, per oggi, è la previsione più importante. <3 "
+  "oggi qualcuno ti penserà senza motivo, poi si ricorderà di quanto ti ama e sorriderà come una baby. 💗",
+  "amore, anche nei giorni più normali riesci a essere la mia parte preferita.",
+  "ti aspetta una giornata bella, ma non quanto quando finalmente ci vediamo.",
+  "ogni tanto il mio cervello tira fuori un ricordo di te. oggi potrebbe succedere anche al tuo. ♡",
+  "piccolino, se oggi ti sembra di non combinare niente ricordati che hai già reso felice una persona semplicemente esistendo.",
+  "la fortuna oggi è dalla tua parte. io invece sono sempre dalla tua, anche quando hai torto.",
+  "oggi riceverai un abbraccio, magari non subito, ma sappi che te ne devo già tantissimi.",
+  "amore, non serve fare qualcosa di speciale per farmi innamorare ancora di te. mi basta che tu sia tu.",
+  "sei il mio buongiorno preferito, anche quando arriva alle quattro del pomeriggio.",
+  "oggi qualcuno avrà voglia di sentirti parlare per ore, anche se stai raccontando una cosa completamente senza senso.",
+  "piccolina, il mondo può aspettare. io intanto ti mando un bacio.",
+  "la tua fortuna è avere qualcuno che ti ama anche quando sei insopportabile. e sì, sono io.",
+  "oggi ti meriti tutte le cose belle che spesso dimentichi di desiderare.",
+  "se potessi conservare un momento della giornata, sceglierei sempre uno di quelli passati con te.",
+  "amore, sei una delle coincidenze più belle che mi siano capitate. 💞",
+  "anche se oggi non ci vediamo, sappi che da qualche parte c'è una persona che vorrebbe averti vicino.",
+  "il tuo sorriso ha un effetto collaterale: mi fa dimenticare cosa stavo dicendo.",
+  "oggi non devi essere perfetto, devi solo essere il mio solito adorabile disastro.",
+  "piccolino, ti amo anche quando dici una cosa e due secondi dopo ne dici un'altra completamente diversa.",
+  "la giornata sarà migliore quando potrò raccontarti tutto e chiederti com'è andata la tua.",
+  "se ti senti un po' perso, vieni da me. non so sempre cosa dire, ma so sempre quanto ti voglio bene.",
+  "oggi ti aspetta una piccola felicità. magari una chiamata, un messaggio o semplicemente sapere che ci sono.",
+  "non so cosa abbia fatto per meritarmi una persona come te, ma non ho intenzione di lamentarmi.",
+  "sei bellissimo anche quando non te ne accorgi. soprattutto quando non te ne accorgi.",
+  "ti auguro una giornata leggera, amore. e se non lo sarà, almeno avrai me a romperti le scatole.",
+  "ogni ricordo con te è una piccola cosa che vorrei rivivere almeno altre cento volte.",
+  "buona fortuna amore, anche se la fortuna più grande è averti incontrato.",
+  "oggi ricordati di quanto vali. e se te ne dimentichi, te lo ricordo io.",
+  "non importa quanto sia lunga la giornata: c'è sempre un momento in cui non vedo l'ora di sentirti.",
+  "ti amo ++++++++. e questa, per oggi, è la previsione più importante. <3 "
 ];
 const EGG_MESSAGES = {
   led: "hai trovato il segreto n.1 ✦ nessuno sa che l'hai trovato. tranne me. ti voglio bene.",
@@ -1764,7 +1749,6 @@ const EGG_MESSAGES = {
   const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
   const set = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
-  // --- OPEN WHEN ---
   const list = $("owList");
   if (list) {
     const opened = get("mori_openwhen_v1", {});
@@ -1787,15 +1771,12 @@ const EGG_MESSAGES = {
     });
   }
 
-  // --- BISCOTTO (una frase diversa ogni giorno, uguale per tutto il giorno) ---
   const cookie = $("cookieBtn"), slip = $("cookieSlip");
   if (cookie && slip && FORTUNES.length) {
     const now = new Date();
     const pad2 = (n) => String(n).padStart(2, "0");
     const dayKey = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
     const dayNum = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 864e5);
-    // ordine "mescolato" ma fisso: due giorni di fila non hanno mai la stessa frase,
-    // e nessuna frase torna prima di aver finito tutte le altre
     const seeded = ((a) => () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; })(2027);
     const order = FORTUNES.map((_, i) => i);
     for (let i = order.length - 1; i > 0; i--) { const k = Math.floor(seeded() * (i + 1)); [order[i], order[k]] = [order[k], order[i]]; }
@@ -1816,7 +1797,6 @@ const EGG_MESSAGES = {
     });
   }
 
-  // --- EASTER EGG ---
   function egg(msg) {
     const o = document.createElement("div"); o.className = "egg-overlay";
     o.innerHTML = '<div class="egg-card"><div class="window-header"><span class="win-title">★ SECRET.EXE</span><span class="win-tag">TOP SECRET</span></div><p></p></div>';
@@ -1830,9 +1810,10 @@ const EGG_MESSAGES = {
   multiTap(document.querySelector(".status-led"), 5, EGG_MESSAGES.led);
   multiTap(document.querySelector(".main-title"), 7, EGG_MESSAGES.title);
 })();
-// ===== EXTRAS 3 (personalizza le costanti qui) =====
+
+// ===== EXTRAS 3 =====
 (() => {
-  const FRIEND_SINCE = "2022-07-08"; // metti qui la data (AAAA-MM-GG) per mostrare il contatore "insieme da"
+  const FRIEND_SINCE = "2022-07-08";
   const VOUCHERS = ["1 abbraccio stritolante", "1 serata film (scelgo io, no lamentele)", "1 sushi offerto", "1 call senza interruzioni", "1 consiglio non richiesto (valido per sempre)", "1 'va bene amo' a comando", "1 foto in un photobooth vero", "1 uscita improvvisa, no scuse"];
   const BUCKET = ["mangiare sushi insieme", "maratona di film con tutti gli snack", "tornare al mare", "un viaggio solo noi due", "una foto in un photobooth vero", "un concerto", "una serata senza telefono (ci proviamo)"];
   const QUIZ = [];
@@ -1844,7 +1825,6 @@ const EGG_MESSAGES = {
   const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
   const buzz = (n) => { try { navigator.vibrate && navigator.vibrate(n); } catch {} };
 
-  // contatore amicizia
   const lb = document.querySelector("#tab-letter .panel-body");
   if (lb && FRIEND_SINCE) {
     const a = new Date(FRIEND_SINCE + "T00:00:00"), n = new Date();
@@ -1855,9 +1835,6 @@ const EGG_MESSAGES = {
     lb.prepend(box);
   }
 
-  // sezioni BOX: gestite nel blocco "8. TODO & TIMER" in fondo al file
-
-  // QUIZ
   const qz = $("quizArea");
   if (qz) {
     let i = 0, score = 0;
@@ -1888,7 +1865,6 @@ const EGG_MESSAGES = {
     render();
   }
 
-  // BUONI
   const vl = $("voucherList");
   if (vl) {
     const used = get("mori_vouchers_v1", {});
@@ -1901,7 +1877,6 @@ const EGG_MESSAGES = {
     });
   }
 
-  // BUCKET LIST
   const bl = $("bucketList");
   if (bl) {
     let items = get("mori_bucket_v1", null) || BUCKET.map((t) => ({ t, d: false, own: false }));
@@ -1922,7 +1897,6 @@ const EGG_MESSAGES = {
     draw();
   }
 
-  // PHOTOBOOTH
   const vid = $("pbVideo"), cv = $("pbCanvas");
   if (vid && cv) {
     const ctx = cv.getContext("2d"); let stream = null, frame = 0;
@@ -1952,7 +1926,6 @@ const EGG_MESSAGES = {
     document.querySelectorAll("[data-stk]").forEach((b) => { b.onclick = () => { stk[b.dataset.stk] = !stk[b.dataset.stk]; b.classList.toggle("on", stk[b.dataset.stk]); }; b.classList.toggle("on", stk[b.dataset.stk]); });
   }
 
-  // INTRO "BOOT" dopo il codice
   const lock = $("lockScreen");
   if (lock) new MutationObserver((_, ob) => {
     if (!lock.classList.contains("unlocked")) return; ob.disconnect();
@@ -1963,7 +1936,6 @@ const EGG_MESSAGES = {
     requestAnimationFrame(() => (o.querySelector(".bar i").style.width = "100%"));
   }).observe(lock, { attributes: true, attributeFilter: ["class"] });
 
-  // PWA
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw_mori.js").catch(() => {});
 })();
 
@@ -1976,7 +1948,6 @@ const EGG_MESSAGES = {
   const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
   const pad = (n) => String(n).padStart(2, "0");
 
-  // ---------- BOX: cambio sezione (TODO / TIMER / LUOGHI / SUONERIE) ----------
   const switchBtns = document.querySelectorAll("#boxSwitcher .retro-btn");
   const boxSecs = document.querySelectorAll(".box-sec");
   switchBtns.forEach((b) => b.addEventListener("click", () => {
@@ -1987,7 +1958,6 @@ const EGG_MESSAGES = {
     if (target) target.classList.add("active");
   }));
 
-  // ---------- TODO ----------
   const TODO_KEY = "mori_todo_v2";
   let items = lsGet(TODO_KEY, []);
   if (!Array.isArray(items)) items = [];
@@ -2004,7 +1974,6 @@ const EGG_MESSAGES = {
     return `📅 ${d}/${m}/${y}${it.time ? " · " + it.time : ""}`;
   }
 
-  // --- calendario: file .ics (si apre/importa in Notion Calendar, Google Calendar, Apple Calendar) ---
   const icsEscape = (s) => String(s).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
   const fold = (line) => { const out = []; let rest = line; while (rest.length > 70) { out.push(rest.slice(0, 70)); rest = " " + rest.slice(70); } out.push(rest); return out.join("\r\n"); };
   const compact = (date, time) => date.replace(/-/g, "") + (time ? "T" + time.replace(":", "") + "00" : "");
@@ -2106,7 +2075,6 @@ const EGG_MESSAGES = {
   }
   render();
 
-  // ---------- TIMER / POMODORO ----------
   const POMO_KEY = "mori_pomo_v1";
   const display = $("pomoDisplay"), label = $("pomoLabel"), status = $("pomoStatus"), bar = $("pomoBarFill"), countEl = $("pomoCount");
   if (!display) return;
@@ -2196,7 +2164,6 @@ const EGG_MESSAGES = {
   $("pomoPauseBtn").addEventListener("click", pause);
   $("pomoResetBtn").addEventListener("click", reset);
 
-  // ripristina il timer se la pagina è stata chiusa/ricaricata mentre girava
   const saved = lsGet("mori_timer_state_v1", null);
   if (saved && LABELS[saved.minutes]) {
     minutes = saved.minutes; totalMs = minutes * 60000;
