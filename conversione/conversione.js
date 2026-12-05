@@ -19,9 +19,10 @@ const cleanName = (n) => (n.replace(/\.[^.]+$/, "").replace(/[^\w\-\u00C0-\u024F
 function range() {
   const total = buffer.duration;
   let start = Math.max(0, Number(startIn.value) || 0);
-  if (start >= total) start = Math.max(0, total - 1);
-  let len = Math.min(MAX_LEN, Math.max(0.5, Number(lenIn.value) || 29));
-  len = Math.min(len, total - start);
+  if (start >= total) start = Math.max(0, total - 0.5);
+  let rawLen = Number(lenIn.value);
+  let len = Number.isFinite(rawLen) && rawLen > 0 ? rawLen : (total - start);
+  len = Math.min(len, Math.max(0.1, total - start));
   startIn.value = String(Math.round(start * 10) / 10);
   lenIn.value = String(Math.round(len * 10) / 10);
   return { start, len };
@@ -47,9 +48,10 @@ fileIn.addEventListener("change", async () => {
     const data = await f.arrayBuffer();
     buffer = await new Promise((ok, ko) => { const p = ctx.decodeAudioData(data, ok, ko); if (p && p.catch) p.catch(ko); });
     ctx.close && ctx.close();
+    const fullSec = Math.round(buffer.duration * 10) / 10;
     totalEl.textContent = fmt(buffer.duration);
     startIn.value = "0";
-    lenIn.value = String(Math.min(29, Math.floor(buffer.duration * 10) / 10));
+    lenIn.value = String(fullSec);
     cutBox.hidden = false;
     mp3Btn.disabled = wavBtn.disabled = false;
     say("");
@@ -60,9 +62,10 @@ fileIn.addEventListener("change", async () => {
 
 wholeBtn.addEventListener("click", () => {
   if (!buffer) return;
+  const fullSec = Math.round(buffer.duration * 10) / 10;
   startIn.value = "0";
-  lenIn.value = String(Math.min(MAX_LEN, Math.floor(buffer.duration * 10) / 10));
-  if (buffer.duration > MAX_LEN) say(`Il file dura ${fmt(buffer.duration)}: la suoneria puo' durare al massimo ${MAX_LEN} secondi, quindi prendo i primi ${MAX_LEN}.`);
+  lenIn.value = String(fullSec);
+  say(`Impostato tutto il file (${fmt(buffer.duration)}).`);
 });
 
 prevBtn.addEventListener("click", async () => {
