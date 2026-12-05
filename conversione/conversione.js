@@ -1,16 +1,14 @@
-// CONVERTI IN M4A // sceglie un audio qualsiasi, lo taglia e lo trasforma in .m4a (AAC) direttamente nel browser.
-// M4A: il browser registra il suono in AAC mentre lo "suona" in silenzio, quindi dura quanto il taglio (max 40 s).
-// WAV: conversione istantanea, utile come ripiego (GarageBand lo importa senza problemi).
+// CONVERTI IN MP3 // sceglie un audio qualsiasi, lo taglia e lo codifica in .mp3 direttamente nel browser.
 const $ = (id) => document.getElementById(id);
 const fileIn = $("cvFile"), nameEl = $("cvName"), cutBox = $("cvCut"), actBox = $("cvActions"),
   totalEl = $("cvTotal"), startIn = $("cvStart"), lenIn = $("cvLen"),
-  prevBtn = $("cvPreview"), wholeBtn = $("cvWhole"), m4aBtn = $("cvM4a"), wavBtn = $("cvWav"),
+  prevBtn = $("cvPreview"), wholeBtn = $("cvWhole"), mp3Btn = $("cvMp3"), wavBtn = $("cvWav"),
   progWrap = $("cvProgWrap"), prog = $("cvProg"), msgEl = $("cvMsg"),
   resBox = $("cvResult"), resAudio = $("cvAudio"), dl = $("cvDownload"), shareBtn = $("cvShare");
 const MAX_LEN = 40;
 const AC = window.AudioContext || window.webkitAudioContext;
 
-let aacMancante = false, buffer = null, baseName = "suoneria", resultUrl = null, previewCtx = null, busy = false;
+let buffer = null, baseName = "suoneria", resultUrl = null, previewCtx = null, busy = false;
 
 $("cvBack").addEventListener("click", (e) => { if (history.length > 1) { e.preventDefault(); history.back(); } });
 
@@ -42,7 +40,7 @@ fileIn.addEventListener("change", async () => {
   baseName = cleanName(f.name);
   cutBox.hidden = true; actBox.hidden = true; buffer = null;
   if (!AC) { actBox.hidden = false; say("Questo browser non sa leggere l'audio.", true); return; }
-  actBox.hidden = false; m4aBtn.disabled = wavBtn.disabled = true;
+  actBox.hidden = false; mp3Btn.disabled = wavBtn.disabled = true;
   say("leggo il file...");
   try {
     const ctx = new AC();
@@ -53,7 +51,7 @@ fileIn.addEventListener("change", async () => {
     startIn.value = "0";
     lenIn.value = String(Math.min(29, Math.floor(buffer.duration * 10) / 10));
     cutBox.hidden = false;
-    m4aBtn.disabled = wavBtn.disabled = false;
+    mp3Btn.disabled = wavBtn.disabled = false;
     say("");
   } catch {
     say("Non riesco a leggere questo file. Prova con un altro formato (mp3, wav, m4a).", true);
@@ -118,53 +116,68 @@ wavBtn.addEventListener("click", () => {
   say("WAV pronto.");
 });
 
-// ---------- M4A (AAC) ----------
-function m4aMime() {
-  if (!window.MediaRecorder) return "";
-  return ["audio/mp4;codecs=mp4a.40.2", "audio/mp4", "audio/aac"].find((t) => MediaRecorder.isTypeSupported(t)) || "";
+// ---------- MP3 (lamejs) ----------
+function floatTo16Bit(float32Arr) {
+  const out = new Int16Array(float32Arr.length);
+  for (let i = 0; i < float32Arr.length; i++) {
+    const s = Math.max(-1, Math.min(1, float32Arr[i]));
+    out[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+  }
+  return out;
 }
 
-m4aBtn.addEventListener("click", async () => {
+async function toMp3(buf, start, len, onProgress) {
+  const Lame = window.lamejs;
+  if (!Lame || !Lame.Mp3Encoder) throw new Error("Encoder MP3 non caricato");
+
+  const ch = buf.numberOfChannels >= 2 ? 2 : 1;
+  const sr = buf.sampleRate;
+  const from = Math.min(buf.length, Math.floor(start * sr));
+  const n = Math.max(1, Math.min(buf.length - from, Math.floor(len * sr)));
+
+  const left16 = floatTo16Bit(buf.getChannelData(0).subarray(from, from + n));
+  const right16 = ch === 2 ? floatTo16Bit(buf.getChannelData(1).subarray(from, from + n)) : null;
+
+  const encoder = new Lame.Mp3Encoder(ch, sr, 192);
+  const chunks = [];
+  const blockSize = 1152;
+
+  for (let i = 0; i < n; i += blockSize) {
+    const lChunk = left16.subarray(i, i + blockSize);
+    const bufOut = ch === 2
+      ? encoder.encodeBuffer(lChunk, right16.subarray(i, i + blockSize))
+      : encoder.encodeBuffer(lChunk);
+    if (bufOut && bufOut.length > 0) chunks.push(new Int8Array(bufOut));
+
+    if (onProgress && (i % (blockSize * 12) === 0)) {
+      onProgress(Math.min(99, (i / n) * 100));
+      await new Promise((r) => setTimeout(r, 0));
+    }
+  }
+
+  const endBuf = encoder.flush();
+  if (endBuf && endBuf.length > 0) chunks.push(new Int8Array(endBuf));
+  if (onProgress) onProgress(100);
+
+  return new Blob(chunks, { type: "audio/mpeg" });
+}
+
+mp3Btn.addEventListener("click", async () => {
   if (!buffer || busy) return;
-  const mime = m4aMime();
-  if (!mime) { say("Questo browser non sa creare file m4a. Usa Safari (iPhone/iPad/Mac) o Chrome aggiornato, oppure scarica il WAV.", true); return; }
   const { start, len } = range();
-  busy = true; m4aBtn.disabled = wavBtn.disabled = prevBtn.disabled = true;
+  busy = true; mp3Btn.disabled = wavBtn.disabled = prevBtn.disabled = true;
   stopPreview(); resBox.hidden = true;
-  progWrap.hidden = false; prog.style.width = "0";
-  say(`converto... ci vogliono circa ${Math.ceil(len)} secondi, non chiudere la pagina e tieni lo schermo acceso.`);
-  const ctx = new AC();
+  progWrap.hidden = false; prog.style.width = "0%";
+  say("converto in MP3...");
   try {
-    await ctx.resume();
-    const dest = ctx.createMediaStreamDestination();
-    const src = ctx.createBufferSource();
-    src.buffer = buffer; src.connect(dest);                 // non va alle casse: la conversione e' silenziosa
-    const rec = new MediaRecorder(dest.stream, { mimeType: mime, audioBitsPerSecond: 192000 });
-    const chunks = [];
-    rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
-    const done = new Promise((ok, ko) => { rec.onstop = ok; rec.onerror = (e) => ko(e.error || new Error("errore")); });
-    const t0 = performance.now();
-    const tick = setInterval(() => { prog.style.width = Math.min(100, ((performance.now() - t0) / 1000 / len) * 100) + "%"; }, 200);
-    rec.start(250);
-    src.start(0, start, len);
-    src.onended = () => setTimeout(() => { if (rec.state !== "inactive") rec.stop(); }, 250);
-    await done; clearInterval(tick);
-    const blob = new Blob(chunks, { type: "audio/mp4" });
+    const blob = await toMp3(buffer, start, len, (p) => { prog.style.width = p + "%"; });
     if (!blob.size) throw new Error("vuoto");
-    // alcuni browser (Chrome senza codec AAC) mettono Opus dentro l'mp4: l'iPhone non lo riconoscerebbe, quindi lo scarto
-    const head = new TextDecoder("latin1").decode(await blob.slice(0, 8192).arrayBuffer());
-    if (head.includes("Opus") || head.includes("fLaC")) { aacMancante = true; throw new Error("no-aac"); }
-    prog.style.width = "100%";
-    showResult(blob, "m4a");
-    say("M4A pronto. Controlla con il player qui sotto che si senta bene.");
-  } catch {
-    say(aacMancante
-      ? "Questo browser non sa creare m4a con codec AAC (quello che serve all'iPhone). Prova da Safari su iPhone/iPad/Mac o da Chrome aggiornato, oppure scarica il WAV."
-      : "La conversione in m4a non e' riuscita su questo dispositivo. Scarica il WAV: funziona lo stesso per fare la suoneria.", true);
-    aacMancante = false;
+    showResult(blob, "mp3");
+    say("MP3 pronto. Controlla con il player qui sotto che si senta bene.");
+  } catch (e) {
+    say("Conversione in MP3 non riuscita (" + ((e && e.message) || "errore") + "). Puoi scaricare il WAV.", true);
   } finally {
-    try { ctx.close(); } catch {}
-    busy = false; m4aBtn.disabled = wavBtn.disabled = prevBtn.disabled = false;
+    busy = false; mp3Btn.disabled = wavBtn.disabled = prevBtn.disabled = false;
     setTimeout(() => { progWrap.hidden = true; }, 600);
   }
 });
