@@ -1,0 +1,135 @@
+DIARIO CON FOTO — COSA AGGIUNGERE E DOVE
+=========================================
+
+Ti servono 3 passi. In totale sono 1 file nuovo, 1 riga in index.html e 7 piccole
+modifiche in app_maro.js. Non devi toccare grafica o altro.
+
+
+PASSO 1 — metti il file nuovo
+-----------------------------
+Copia "diario-foto.js" nella stessa cartella di index.html (accanto ad app_maro.js).
+
+
+PASSO 2 — index.html
+--------------------
+Cerca questa riga:
+
+    <script src="app_maro.js"></script>
+
+e AGGIUNGI subito PRIMA questa:
+
+    <script src="diario-foto.js"></script>
+
+(Il bottone "📷 aggiungi foto" compare da solo nel modulo di scrittura del diario,
+sopra a "salva nota": non devi aggiungere altro HTML.)
+
+
+PASSO 3 — app_maro.js (7 modifiche)
+-----------------------------------
+Per ognuna: cerca il blocco "TROVA" (con Ctrl+F) e sostituiscilo con "METTI".
+Ogni blocco compare UNA sola volta nel file.
+
+--- 1) salvataggio (con avviso se la memoria è piena) ---------------------------
+
+TROVA:
+function saveDiaryEntries(entries) {
+  localStorage.setItem(DIARY_KEY, JSON.stringify(entries));
+}
+
+METTI:
+function saveDiaryEntries(entries) {
+  try { localStorage.setItem(DIARY_KEY, JSON.stringify(entries)); }
+  catch (err) { alert("Memoria piena: non riesco a salvare. Togli qualche foto o elimina una nota vecchia."); throw err; }
+  if (window.dySyncPush) window.dySyncPush(entries);
+}
+
+(L'ultima riga serve per la sincronizzazione: se non la usi non fa niente.)
+
+--- 2) quando il modulo si svuota ------------------------------------------------
+
+TROVA:
+function dyResetForm() {
+  dyEditingId = null;
+
+METTI:
+function dyResetForm() {
+  dyEditingId = null;
+  if (window.dyFotoReset) dyFotoReset();
+
+--- 3) quando premi MODIFICA su una nota -----------------------------------------
+
+TROVA:
+  diaryMood.value = entry.mood;
+  saveDiaryBtn.textContent = "aggiorna nota";
+
+METTI:
+  diaryMood.value = entry.mood;
+  if (window.dyFotoLoad) dyFotoLoad(entry.photos);
+  saveDiaryBtn.textContent = "aggiorna nota";
+
+--- 4) salva nota: permette anche note con sole foto -------------------------------
+
+TROVA:
+    const text = diaryInput.value.trim();
+    if (!text) return;
+    const title = diaryTitle.value.trim();
+
+METTI:
+    const text = diaryInput.value.trim();
+    const fotos = window.dyFotoGet ? dyFotoGet() : [];
+    if (!text && !fotos.length) return;
+    const title = diaryTitle.value.trim();
+
+--- 5) salva nota: foto nella nota modificata ------------------------------------
+
+TROVA:
+it.mood = diaryMood.value; it.edited = true; }
+
+METTI:
+it.mood = diaryMood.value; it.edited = true; it.photos = fotos; }
+
+--- 6) salva nota: foto nella nota nuova -----------------------------------------
+
+TROVA:
+        fav: false,
+        published: true
+
+METTI:
+        fav: false,
+        published: true,
+        photos: fotos
+
+--- 7) mostrare le foto nelle note -----------------------------------------------
+
+TROVA:
+    body.textContent = entry.text;
+    card.appendChild(body);
+
+METTI:
+    body.textContent = entry.text;
+    card.appendChild(body);
+    if (window.dyFotoRender) dyFotoRender(card, entry.photos);
+
+
+COME FUNZIONA
+-------------
+- Le foto vengono ridotte da sole (lato lungo 1000 px, circa 100-130 KB l'una),
+  quindi puoi scegliere anche foto grandi dalla galleria.
+- Massimo 4 foto per nota.
+- Toccando una foto nella nota si ingrandisce; con il bottone "privacy" attivo
+  le foto sono sfocate come il testo.
+- Le foto restano dentro la nota, quindi "elimina" toglie anche loro.
+
+LIMITE DA SAPERE
+----------------
+Il diario sta nella memoria del browser (localStorage), che ha circa 5 MB per sito.
+Con foto da ~120 KB entrano all'incirca 30-40 foto in totale su un dispositivo.
+Se la memoria si riempie compare l'avviso "Memoria piena" e la nota NON viene persa
+(resta nel modulo): togli qualche foto o elimina una nota vecchia.
+Con la sincronizzazione Google (vedi TUTORIAL_SINCRONIZZAZIONE_DIARIO.txt) le note
+restano anche sul cloud, ma il limite di ~5 MB sul singolo dispositivo rimane.
+
+DOPO AVER CARICATO I FILE
+-------------------------
+Ricarica la pagina del telefono (o cancella i dati del sito) per togliere la vecchia copia
+in cache.

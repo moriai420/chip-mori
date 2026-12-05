@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>CONVERTI IN M4A</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="conversione.css?v=1" />
+</head>
+<body>
+<div class="cv-device">
+  <div class="cv-head"><span>♪ CONVERTI_IN_M4A.EXE</span><a id="cvBack" href="../index.html">← INDIETRO</a></div>
+
+  <p class="cv-help">Scegli un audio qualsiasi (mp3, wav, ogg, flac, m4a, aac, anche l'audio di un video). Lo trasformo in <b>.m4a</b> e puoi tagliarlo per la suoneria.</p>
+
+  <label class="cv-btn pick" for="cvFile">📂 SCEGLI UN FILE AUDIO</label>
+  <input id="cvFile" type="file" accept="audio/*,video/*,.mp3,.wav,.ogg,.oga,.flac,.m4a,.aac,.opus,.wma,.amr,.mp4,.mov,.webm" hidden />
+  <p id="cvName" class="cv-name"></p>
+
+  <div id="cvCut" class="cv-box" hidden>
+    <div class="cv-row"><span>durata del file</span><b id="cvTotal">0:00</b></div>
+    <div class="cv-row">
+      <label for="cvStart">parti da (secondi)</label>
+      <input id="cvStart" type="number" min="0" step="0.1" value="0" inputmode="decimal" />
+    </div>
+    <div class="cv-row">
+      <label for="cvLen">lunghezza (secondi, max 40)</label>
+      <input id="cvLen" type="number" min="1" max="40" step="0.1" value="29" inputmode="decimal" />
+    </div>
+    <div class="cv-row two">
+      <button id="cvPreview" type="button" class="cv-btn">▶ ASCOLTA IL TAGLIO</button>
+      <button id="cvWhole" type="button" class="cv-btn">TUTTO IL FILE</button>
+    </div>
+  </div>
+
+  <div id="cvActions" class="cv-box" hidden>
+    <button id="cvM4a" type="button" class="cv-btn go">▶ CONVERTI IN M4A</button>
+    <button id="cvWav" type="button" class="cv-btn small">scarica come WAV (veloce, per GarageBand)</button>
+    <div class="cv-prog" id="cvProgWrap" hidden><i id="cvProg"></i></div>
+    <p id="cvMsg" class="cv-msg"></p>
+  </div>
+
+  <div id="cvResult" class="cv-box" hidden>
+    <audio id="cvAudio" controls preload="metadata"></audio>
+    <a id="cvDownload" class="cv-btn go" download>⬇ SCARICA</a>
+    <button id="cvShare" type="button" class="cv-btn" hidden>↗ CONDIVIDI / SALVA IN FILE</button>
+  </div>
+
+  <p class="cv-foot">Il file non esce dal tuo dispositivo: la conversione avviene qui nel browser.</p>
+</div>
+<script src="conversione.js?v=1"></script>
+</body>
+</html>

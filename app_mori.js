@@ -1296,9 +1296,13 @@ function getDiaryEntries() {
     return [];
   }
 }
+
 function saveDiaryEntries(entries) {
-  localStorage.setItem(DIARY_KEY, JSON.stringify(entries));
+  try { localStorage.setItem(DIARY_KEY, JSON.stringify(entries)); }
+  catch (err) { alert("Memoria piena: non riesco a salvare. Togli qualche foto o elimina una nota vecchia."); throw err; }
+  if (window.dySyncPush) window.dySyncPush(entries);
 }
+
 function deleteDiaryEntry(id) {
   if (!confirm("Eliminare questa nota? Non si puo' annullare.")) return;
   saveDiaryEntries(getDiaryEntries().filter((item) => item.id !== id));
@@ -1433,6 +1437,7 @@ function renderDiaryEntries() {
     body.className = "dy-body";
     body.textContent = entry.text;
     card.appendChild(body);
+    if (window.dyFotoRender) dyFotoRender(card, entry.photos);
 
     const foot = document.createElement("div");
     foot.className = "dy-foot";
@@ -1460,6 +1465,7 @@ function dyUpdateCount() {
 }
 function dyResetForm() {
   dyEditingId = null;
+  if (window.dyFotoReset) dyFotoReset();
   if (diaryInput) diaryInput.value = "";
   if (diaryTitle) diaryTitle.value = "";
   if (saveDiaryBtn) saveDiaryBtn.textContent = "salva nota";
@@ -1473,6 +1479,7 @@ function dyStartEdit(entry) {
   diaryInput.value = entry.text;
   diaryTitle.value = entry.title || "";
   diaryMood.value = entry.mood;
+  if (window.dyFotoLoad) dyFotoLoad(entry.photos);
   saveDiaryBtn.textContent = "aggiorna nota";
   dyCancelBtn.hidden = false;
   dyUpdateCount();
@@ -1544,13 +1551,15 @@ if (saveDiaryBtn && diaryInput && diaryMood) {
 
   saveDiaryBtn.addEventListener("click", () => {
     const text = diaryInput.value.trim();
-    if (!text) return;
+    const fotos = window.dyFotoGet ? dyFotoGet() : [];
+    if (!text && !fotos.length) return;
     const title = diaryTitle.value.trim();
+
     const entries = getDiaryEntries();
 
     if (dyEditingId) {
       const it = entries.find((x) => x.id === dyEditingId);
-      if (it) { it.text = text; it.title = title; it.mood = diaryMood.value; it.edited = true; }
+      if (it) { it.text = text; it.title = title; it.mood = diaryMood.value; it.edited = true; it.photos = fotos; }
     } else {
       const ts = Date.now();
       entries.unshift({
@@ -1561,7 +1570,8 @@ if (saveDiaryBtn && diaryInput && diaryMood) {
         title,
         text,
         fav: false,
-        published: true
+        published: true,
+        photos: fotos
       });
     }
 
