@@ -7,13 +7,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="conversione.css?v=1" />
+<link rel="stylesheet" href="conversione.css?v=4" />
 </head>
 <body>
 <div class="cv-device">
   <div class="cv-head"><span>♪ CONVERTI_IN_MP3.EXE</span><a id="cvBack" href="../index.html">← INDIETRO</a></div>
 
-  <p class="cv-help">Scegli un audio qualsiasi (mp3, wav, ogg, flac, m4a, aac, anche l'audio di un video). Lo trasformo in <b>.mp3</b> e puoi tagliarlo per la suoneria.</p>
+  <p class="cv-help">Scegli un audio qualsiasi (mp3, wav, ogg, flac, m4a, aac, anche l'audio di un video). Lo trasformo in <b>.mp3</b> e puoi tagliarlo o convertirlo tutto.</p>
 
   <label class="cv-btn pick" for="cvFile">📂 SCEGLI UN FILE AUDIO</label>
   <input id="cvFile" type="file" accept="audio/*,video/*,.mp3,.wav,.ogg,.oga,.flac,.m4a,.aac,.opus,.wma,.amr,.mp4,.mov,.webm" hidden />
@@ -50,7 +50,14 @@
 
   <p class="cv-foot">Il file non esce dal tuo dispositivo: la conversione avviene qui nel browser.</p>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
-<script src="conversione.js?v=2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@breezystack/lamejs@1.2.7/dist/lame.min.js"></script>
+<script>
+  if (!window.lamejs) {
+    var s = document.createElement("script");
+    s.src = "https://unpkg.com/@breezystack/lamejs@1.2.7/dist/lame.min.js";
+    document.head.appendChild(s);
+  }
+</script>
+<script src="conversione.js?v=4"></script>
 </body>
 </html>

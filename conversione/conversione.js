@@ -1,11 +1,11 @@
-// CONVERTI IN MP3 // sceglie un audio qualsiasi, lo taglia e lo codifica in .mp3 direttamente nel browser.
+// CONVERTI IN MP3 // sceglie un audio qualsiasi, lo taglia o lo converte tutto in .mp3 nel browser.
 const $ = (id) => document.getElementById(id);
 const fileIn = $("cvFile"), nameEl = $("cvName"), cutBox = $("cvCut"), actBox = $("cvActions"),
   totalEl = $("cvTotal"), startIn = $("cvStart"), lenIn = $("cvLen"),
   prevBtn = $("cvPreview"), wholeBtn = $("cvWhole"), mp3Btn = $("cvMp3"), wavBtn = $("cvWav"),
   progWrap = $("cvProgWrap"), prog = $("cvProg"), msgEl = $("cvMsg"),
   resBox = $("cvResult"), resAudio = $("cvAudio"), dl = $("cvDownload"), shareBtn = $("cvShare");
-const MAX_LEN = 40;
+
 const AC = window.AudioContext || window.webkitAudioContext;
 
 let buffer = null, baseName = "suoneria", resultUrl = null, previewCtx = null, busy = false;
@@ -19,10 +19,12 @@ const cleanName = (n) => (n.replace(/\.[^.]+$/, "").replace(/[^\w\-\u00C0-\u024F
 function range() {
   const total = buffer.duration;
   let start = Math.max(0, Number(startIn.value) || 0);
-  if (start >= total) start = Math.max(0, total - 0.5);
+  if (start >= total) start = 0;
+
   let rawLen = Number(lenIn.value);
   let len = Number.isFinite(rawLen) && rawLen > 0 ? rawLen : (total - start);
   len = Math.min(len, Math.max(0.1, total - start));
+
   startIn.value = String(Math.round(start * 10) / 10);
   lenIn.value = String(Math.round(len * 10) / 10);
   return { start, len };
@@ -112,6 +114,7 @@ function toWav(buf, start, len) {
   }
   return new Blob([out], { type: "audio/wav" });
 }
+
 wavBtn.addEventListener("click", () => {
   if (!buffer || busy) return;
   const { start, len } = range();
@@ -131,17 +134,33 @@ function floatTo16Bit(float32Arr) {
 
 async function toMp3(buf, start, len, onProgress) {
   const Lame = window.lamejs;
-  if (!Lame || !Lame.Mp3Encoder) throw new Error("Encoder MP3 non caricato");
+  if (!Lame || !Lame.Mp3Encoder) {
+    throw new Error("lamejs non caricato");
+  }
 
   const ch = buf.numberOfChannels >= 2 ? 2 : 1;
   const sr = buf.sampleRate;
-  const from = Math.min(buf.length, Math.floor(start * sr));
-  const n = Math.max(1, Math.min(buf.length - from, Math.floor(len * sr)));
+  const validRates = [32000, 44100, 48000, 16000, 22050, 24000, 8000, 11025, 12000];
+  const mp3Sr = validRates.includes(sr) ? sr : 44100;
 
-  const left16 = floatTo16Bit(buf.getChannelData(0).subarray(from, from + n));
-  const right16 = ch === 2 ? floatTo16Bit(buf.getChannelData(1).subarray(from, from + n)) : null;
+  let workBuf = buf;
+  if (mp3Sr !== sr) {
+    const outLen = Math.max(1, Math.ceil(buf.duration * mp3Sr));
+    const off = new OfflineAudioContext(ch, outLen, mp3Sr);
+    const src = off.createBufferSource();
+    src.buffer = buf;
+    src.connect(off.destination);
+    src.start(0);
+    workBuf = await off.startRendering();
+  }
 
-  const encoder = new Lame.Mp3Encoder(ch, sr, 192);
+  const from = Math.min(workBuf.length, Math.floor(start * mp3Sr));
+  const n = Math.max(1, Math.min(workBuf.length - from, Math.floor(len * mp3Sr)));
+
+  const left16 = floatTo16Bit(workBuf.getChannelData(0).subarray(from, from + n));
+  const right16 = ch === 2 ? floatTo16Bit(workBuf.getChannelData(1).subarray(from, from + n)) : null;
+
+  const encoder = new Lame.Mp3Encoder(ch, mp3Sr, 192);
   const chunks = [];
   const blockSize = 1152;
 
@@ -171,7 +190,7 @@ mp3Btn.addEventListener("click", async () => {
   busy = true; mp3Btn.disabled = wavBtn.disabled = prevBtn.disabled = true;
   stopPreview(); resBox.hidden = true;
   progWrap.hidden = false; prog.style.width = "0%";
-  say("converto in MP3...");
+  say(`converto ${fmt(len)} in MP3...`);
   try {
     const blob = await toMp3(buffer, start, len, (p) => { prog.style.width = p + "%"; });
     if (!blob.size) throw new Error("vuoto");
