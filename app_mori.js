@@ -4,32 +4,18 @@
 const TRACKS = [
   {
     id: "song-1",
-    title: "20th century boys",
-    artist: "t. rex",
+    title: "dance to this",
+    artist: "troye sivan ft. ariana grande",
     src: "assets/audio/canzone1.mp3",
     cover: "assets/foto/cover1.jpg"
-  },
-  {
-    id: "song-2",
-    title: "why can't i be you?",
-    artist: "the cure",
-    src: "assets/audio/canzone2.mp3",
-    cover: "assets/foto/cover2.jpg"
-  },
-  {
-    id: "song-3",
-    title: "bandiera bianca",
-    artist: "franco battiato",
-    src: "assets/audio/canzone3.mp3",
-    cover: "assets/foto/cover3.jpg"
   }
 ];
 
 const MEMORIES = [
   {
     id: "mem-1",
-    title: "berlin <3",
-    date: "school trip 2025",
+    title: "",
+    date: "",
     thumb: "assets/foto/mare1.jpg",
     photos: [
       "assets/foto/mare1.jpg",
@@ -38,25 +24,8 @@ const MEMORIES = [
       "assets/foto/mare4.jpg",
       "assets/foto/mare5.jpg"
     ],
-    description: "berlin loved us <3",
+    description: "",
     trackId: "song-1"
-  },
-  {
-    id: "mem-2",
-    title: "münchen(‾◡◝)",
-    date: "autunno 2025",
-    thumb: "assets/foto/citta1.jpg",
-    photos: [
-      "assets/foto/citta1.jpg",
-      "assets/foto/citta2.jpg",
-      "assets/foto/citta3.jpg",
-      "assets/foto/citta4.jpg",
-      "assets/foto/citta5.jpg",
-      "assets/foto/citta6.jpg",
-      "assets/foto/citta7.jpg"
-    ],
-    description: "beeeeeeeer ( •̀ ω •́ )✧",
-    trackId: "song-2"
   }
 ];
 
@@ -176,7 +145,7 @@ function setupPlus(btnId, panelId, onOpen) {
 // ==========================================
 // CODICE INIZIALE + EFFETTO BAKA (2s)
 // ==========================================
-const SECRET_CODE = "2004";
+const SECRET_CODE = "1102";
 
 const lockScreen = document.getElementById("lockScreen");
 const secretCodeInput = document.getElementById("secretCodeInput");
@@ -1635,7 +1604,7 @@ renderDiaryEntries();
     const targetYear = (now.getMonth() > 3 || (now.getMonth() === 3 && now.getDate() > 20))
       ? now.getFullYear() + 1
       : now.getFullYear();
-    const targetDate = new Date(targetYear, 3, 20);
+    const targetDate = new Date(targetYear, 4, 27);
     const days = Math.round((targetDate - today) / 864e5);
 
     box.innerHTML = days === 0
@@ -1708,40 +1677,19 @@ renderDiaryEntries();
 // ===== EXTRAS 2 =====
 const OPEN_WHEN = [];
 const FORTUNES = [
-  "oggi qualcuno ti penserà senza motivo, poi si ricorderà di quanto ti ama e sorriderà come una baby. 💗",
-  "amore, anche nei giorni più normali riesci a essere la mia parte preferita.",
-  "ti aspetta una giornata bella, ma non quanto quando finalmente ci vediamo.",
-  "ogni tanto il mio cervello tira fuori un ricordo di te. oggi potrebbe succedere anche al tuo. ♡",
-  "piccolino, se oggi ti sembra di non combinare niente ricordati che hai già reso felice una persona semplicemente esistendo.",
-  "la fortuna oggi è dalla tua parte. io invece sono sempre dalla tua, anche quando hai torto.",
-  "oggi riceverai un abbraccio, magari non subito, ma sappi che te ne devo già tantissimi.",
-  "amore, non serve fare qualcosa di speciale per farmi innamorare ancora di te. mi basta che tu sia tu.",
-  "sei il mio buongiorno preferito, anche quando arriva alle quattro del pomeriggio.",
-  "oggi qualcuno avrà voglia di sentirti parlare per ore, anche se stai raccontando una cosa completamente senza senso.",
-  "piccolina, il mondo può aspettare. io intanto ti mando un bacio.",
-  "la tua fortuna è avere qualcuno che ti ama anche quando sei insopportabile. e sì, sono io.",
-  "oggi ti meriti tutte le cose belle che spesso dimentichi di desiderare.",
-  "se potessi conservare un momento della giornata, sceglierei sempre uno di quelli passati con te.",
-  "amore, sei una delle coincidenze più belle che mi siano capitate. 💞",
-  "anche se oggi non ci vediamo, sappi che da qualche parte c'è una persona che vorrebbe averti vicino.",
-  "il tuo sorriso ha un effetto collaterale: mi fa dimenticare cosa stavo dicendo.",
-  "oggi non devi essere perfetto, devi solo essere il mio solito adorabile disastro.",
-  "piccolino, ti amo anche quando dici una cosa e due secondi dopo ne dici un'altra completamente diversa.",
-  "la giornata sarà migliore quando potrò raccontarti tutto e chiederti com'è andata la tua.",
-  "se ti senti un po' perso, vieni da me. non so sempre cosa dire, ma so sempre quanto ti voglio bene.",
-  "oggi ti aspetta una piccola felicità. magari una chiamata, un messaggio o semplicemente sapere che ci sono.",
-  "non so cosa abbia fatto per meritarmi una persona come te, ma non ho intenzione di lamentarmi.",
-  "sei bellissimo anche quando non te ne accorgi. soprattutto quando non te ne accorgi.",
-  "ti auguro una giornata leggera, amore. e se non lo sarà, almeno avrai me a romperti le scatole.",
-  "ogni ricordo con te è una piccola cosa che vorrei rivivere almeno altre cento volte.",
-  "buona fortuna amore, anche se la fortuna più grande è averti incontrato.",
-  "oggi ricordati di quanto vali. e se te ne dimentichi, te lo ricordo io.",
-  "non importa quanto sia lunga la giornata: c'è sempre un momento in cui non vedo l'ora di sentirti.",
-  "ti amo ++++++++. e questa, per oggi, è la previsione più importante. <3 "
+  "sei una cacona bakona",
+  "anche se sei piena di difetti, ti amo lo stesso e sono contenta di essere me",
+  "spero che oggi tu sia grata della giornata che stai vivendo anche se molto porbabilmente farà schifo",
+  "tratta bene i parents perchèmeritano rispetto, anche se sono dei rincoglioniti, tu aiutali senza essere troppo una 'so tutto io', abbi piazenza",
+  "dedica almeno 5/10 minuti ai tuoi parents dai",
+  "oggi sei bellissima, come sempre",
+  "sei fortunata ad avere lorenzo e giulia, ricordatelo, non fare minchiate",
+  "hai fatto cacca oggi?",
+  "mangia il giusto amo, devi mantenertiu!!!|",
 ];
 const EGG_MESSAGES = {
-  led: "hai trovato il segreto n.1 ✦ nessuno sa che l'hai trovato. tranne me. ti voglio bene.",
-  title: "segreto n.2 ★ sei la mia persona preferita, e questo sito è la prova. ( ˘ ³˘)♥"
+  led: "hai trovato il segreto n.1 ✦ sei la più fica di tutte <3.",
+  title: "segreto n.2 ★ se la persona più incredibile del mondo, ricordatelo!! ( ˘ ³˘)♥"
 };
 
 (() => {
@@ -1813,7 +1761,7 @@ const EGG_MESSAGES = {
 
 // ===== EXTRAS 3 =====
 (() => {
-  const FRIEND_SINCE = "2022-07-08";
+  const FRIEND_SINCE = "2005-04-27";
   const VOUCHERS = ["1 abbraccio stritolante", "1 serata film (scelgo io, no lamentele)", "1 sushi offerto", "1 call senza interruzioni", "1 consiglio non richiesto (valido per sempre)", "1 'va bene amo' a comando", "1 foto in un photobooth vero", "1 uscita improvvisa, no scuse"];
   const BUCKET = ["mangiare sushi insieme", "maratona di film con tutti gli snack", "tornare al mare", "un viaggio solo noi due", "una foto in un photobooth vero", "un concerto", "una serata senza telefono (ci proviamo)"];
   const QUIZ = [];
@@ -1831,7 +1779,7 @@ const EGG_MESSAGES = {
     const days = Math.floor((n - a) / 864e5);
     let y = n.getFullYear() - a.getFullYear(), m = n.getMonth() - a.getMonth();
     if (m < 0 || (m === 0 && n.getDate() < a.getDate())) { y--; m += 12; }
-    const box = mk("div", "countdown"); box.innerHTML = `ci conosciamo da <strong>${days}</strong> giorni (${y} anni e ${(m + 12) % 12} mesi) ♥`;
+    const box = mk("div", "countdown"); box.innerHTML = `ci conosciamo da <strong>${days}</strong> giorni ♥`;
     lb.prepend(box);
   }
 
