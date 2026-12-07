@@ -1,15 +1,25 @@
-// READ-ME.EXE: icona in basso a sinistra che apre un mini tutorial del sito.
+// READ-ME.EXE: icona in basso a sinistra che apre un mini tutorial, novita', impostazioni, scrivimi, offline e backup.
 // - si nasconde mentre scorri la pagina
 // - si apre da sola la prima volta (dopo codice + intro)
-// - ha una pagina per aggiungere il sito alla schermata Home
-// - ha il backup: esporta / importa (localStorage "nfc_*" + file salvati in IndexedDB)
-// File esterno: per toglierlo basta cancellare readme/ e le due righe in index.html.
+// - mostra un pallino quando c'e' una nuova versione in SITE.changelog
+// - ha il backup: esporta / importa (localStorage + file salvati in IndexedDB)
 (() => {
-  const SEEN_KEY = "rm_seen_v1";
-  const BACKUP_KEY = "rm_last_backup_v1";
+  const CFG = window.SITE || {};
+  const SID = CFG.id || "mori";
+  const SEEN_KEY = `rm_${SID}_seen_v1`;
+  const BACKUP_KEY = `rm_${SID}_last_backup_v1`;
   const APP_ID = "soft-signal-backup";
-  const LS_PREFIX = "nfc_";
-  const DB_OK = /nfc|diar|foto|blob/i;
+
+  const prefixes = Array.isArray(CFG.storagePrefixes) && CFG.storagePrefixes.length
+    ? [...new Set([...CFG.storagePrefixes, `${SID}_`, "nfc_"])]
+    : [`${SID}_`, "nfc_"];
+
+  const dbWhitelist = new Set([
+    ...(Array.isArray(CFG.dbNames) ? CFG.dbNames : []),
+    `${SID}_blobs_v1`,
+    "nfc_blobs_v1"
+  ]);
+  const DB_OK = /nfc|mori|diar|foto|blob/i;
 
   const ua = navigator.userAgent || "";
   const isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -20,6 +30,17 @@
   const has = (id) => !!document.getElementById(id);
   const lsGet = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+  const matchesPrefix = (key) => prefixes.some((p) => key.startsWith(p));
+
+  /* ================= NOVITA' & STATO ================= */
+  const currentVersion = Number(CFG.version || 1);
+  const seenVersionKey = `rm_${SID}_seen_ver`;
+  const getSeenVersion = () => Number(lsGet(seenVersionKey) || 0);
+  const hasUpdates = () => Array.isArray(CFG.changelog) && CFG.changelog.length > 0 && currentVersion > getSeenVersion();
+  const markUpdatesSeen = () => {
+    lsSet(seenVersionKey, String(currentVersion));
+    updateBadge();
+  };
 
   /* ================= BACKUP ================= */
   const openExisting = (name) => new Promise((res, rej) => {
@@ -31,10 +52,12 @@
   });
 
   async function dbNames() {
-    const out = new Set(["nfc_blobs_v1"]);
+    const out = new Set(dbWhitelist);
     try {
       if (window.indexedDB && indexedDB.databases) {
-        for (const d of await indexedDB.databases()) if (d.name && DB_OK.test(d.name)) out.add(d.name);
+        for (const d of await indexedDB.databases()) {
+          if (d.name && (dbWhitelist.has(d.name) || DB_OK.test(d.name))) out.add(d.name);
+        }
       }
     } catch {}
     return [...out];
@@ -82,9 +105,9 @@
     const ls = {};
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k && k.startsWith(LS_PREFIX)) ls[k] = localStorage.getItem(k);
+      if (k && matchesPrefix(k)) ls[k] = localStorage.getItem(k);
     }
-    const parts = [`{"app":${JSON.stringify(APP_ID)},"v":1,"created":${JSON.stringify(new Date().toISOString())},"title":${JSON.stringify(document.title)},"ls":${JSON.stringify(ls)},"idb":[`];
+    const parts = [`{"app":${JSON.stringify(APP_ID)},"v":1,"siteId":${JSON.stringify(SID)},"created":${JSON.stringify(new Date().toISOString())},"title":${JSON.stringify(document.title)},"ls":${JSON.stringify(ls)},"idb":[`];
     let firstDb = true, files = 0;
     for (const name of await dbNames()) {
       let db; try { db = await openExisting(name); } catch { continue; }
@@ -130,10 +153,10 @@
 
   async function applyBackup(data) {
     for (const [k, v] of Object.entries(data.ls || {})) {
-      if (k.startsWith(LS_PREFIX) && typeof v === "string") lsSet(k, v);
+      if (matchesPrefix(k) && typeof v === "string") lsSet(k, v);
     }
     for (const d of data.idb || []) {
-      if (!d || !DB_OK.test(d.name || "")) continue;
+      if (!d || (!dbWhitelist.has(d.name || "") && !DB_OK.test(d.name || ""))) continue;
       let db; try { db = await openExisting(d.name); } catch { continue; }
       for (const s of d.stores || []) {
         if (!db.objectStoreNames.contains(s.store)) continue;
@@ -177,7 +200,7 @@
           lsSet(BACKUP_KEY, new Date().toISOString());
           st.textContent = `fatto ✓ ${texts} dati + ${files} file (${(blob.size / 1048576).toFixed(1)} MB). conservalo in un posto sicuro.`;
         } else st.textContent = "salvataggio annullato.";
-      } catch (e) { st.textContent = "non sono riuscita a fare il backup (file troppo grande o memoria piena)."; }
+      } catch { st.textContent = "non sono riuscita a fare il backup (file troppo grande o memoria piena)."; }
       busy = false; exp.disabled = false;
     });
 
@@ -204,7 +227,139 @@
     });
   }
 
+  /* ================= ASPETTO, OFFLINE & SCRIVIMI ================= */
+  function initAppearance(root) {
+    const ui = window.SS_UI;
+    if (!ui) {
+      root.append(el("p", "rm-note", "collega app.js per gestire temi, testo grande, animazioni e suoni."));
+      return;
+    }
+    const p = ui.prefs;
+    const box = el("div", "rm-actions");
+
+    const themeRow = el("div", "rm-row-btns");
+    [
+      ["default", "TEMA BASE"],
+      ["dark", "NOTTE"],
+      ["contrast", "CONTRASTO ALTO"]
+    ].forEach(([val, lbl]) => {
+      const b = el("button", "rm-btn" + (p.theme === val ? " rm-accent" : ""), lbl);
+      b.type = "button";
+      b.addEventListener("click", () => {
+        ui.setPref({ theme: val });
+        show(page);
+      });
+      themeRow.append(b);
+    });
+
+    const bigBtn = el("button", "rm-btn rm-wide" + (p.largeText ? " rm-accent" : ""), p.largeText ? "✓ TESTO GRANDE: ON" : "TESTO GRANDE: OFF");
+    bigBtn.type = "button";
+    bigBtn.addEventListener("click", () => { ui.setPref({ largeText: !p.largeText }); show(page); });
+
+    const motBtn = el("button", "rm-btn rm-wide" + (p.reduceMotion ? " rm-accent" : ""), p.reduceMotion ? "✓ MENO ANIMAZIONI: ON" : "MENO ANIMAZIONI: OFF");
+    motBtn.type = "button";
+    motBtn.addEventListener("click", () => { ui.setPref({ reduceMotion: !p.reduceMotion }); show(page); });
+
+    const sndBtn = el("button", "rm-btn rm-wide" + (p.sound ? " rm-accent" : ""), p.sound ? "🔊 SUONI: ON" : "🔇 SUONI: OFF");
+    sndBtn.type = "button";
+    sndBtn.addEventListener("click", () => {
+      ui.setPref({ sound: !p.sound });
+      if (p.sound) ui.pop(660);
+      show(page);
+    });
+
+    box.append(themeRow, bigBtn, motBtn, sndBtn);
+    root.append(box);
+  }
+
+  function initOffline(root) {
+    const ui = window.SS_UI;
+    const box = el("div", "rm-actions");
+    const btn = el("button", "rm-btn rm-next rm-wide", "⬇ SALVA FOTO E MP3 OFFLINE");
+    btn.type = "button";
+    const st = el("p", "rm-status");
+    st.setAttribute("role", "status");
+
+    btn.addEventListener("click", async () => {
+      if (!ui || !ui.cacheOfflineAll) {
+        st.textContent = "funzione offline non disponibile.";
+        return;
+      }
+      btn.disabled = true;
+      st.textContent = "salvo i file sul dispositivo...";
+      try {
+        const count = await ui.cacheOfflineAll((done, total) => {
+          st.textContent = `salvo sul dispositivo... ${done}/${total}`;
+        });
+        st.textContent = `fatto ✓ ${count} file pronti anche senza internet.`;
+      } catch {
+        st.textContent = "impossibile salvare i file offline in questo momento.";
+      }
+      btn.disabled = false;
+    });
+
+    box.append(btn, st);
+    root.append(box);
+  }
+
+  function initContact(root) {
+    const contact = CFG.contact || {};
+    const box = el("div", "rm-actions");
+    const ta = el("textarea");
+    ta.className = "rm-textarea";
+    ta.rows = 3;
+    ta.value = contact.defaultText || "Ciao! Ti scrivo dal sito ♥";
+
+    const buildLinks = (msg) => {
+      const enc = encodeURIComponent(msg.trim() || "Ciao!");
+      const wa = (contact.whatsapp || "").replace(/\D/g, "");
+      const tg = (contact.telegram || "").replace(/^@/, "");
+      return {
+        waUrl: wa ? `https://wa.me/${wa}?text=${enc}` : "",
+        tgUrl: tg ? `https://t.me/${tg}?text=${enc}` : ""
+      };
+    };
+
+    const st = el("p", "rm-status");
+    const waBtn = el("button", "rm-btn rm-next rm-wide", "💬 APRI WHATSAPP"); waBtn.type = "button";
+    const tgBtn = el("button", "rm-btn rm-accent rm-wide", "✈ APRI TELEGRAM"); tgBtn.type = "button";
+
+    const syncButtons = () => {
+      const { waUrl, tgUrl } = buildLinks(ta.value);
+      waBtn.disabled = !waUrl;
+      tgBtn.disabled = !tgUrl;
+      if (!waUrl && !tgUrl) {
+        st.textContent = "configura contact.whatsapp o contact.telegram in site-config.js per attivare i bottoni.";
+      } else {
+        st.textContent = "messaggio pronto: aprirà l'app senza passare da alcun server.";
+      }
+    };
+
+    ta.addEventListener("input", syncButtons);
+    waBtn.addEventListener("click", () => {
+      const { waUrl } = buildLinks(ta.value);
+      if (waUrl) window.open(waUrl, "_blank", "noopener,noreferrer");
+    });
+    tgBtn.addEventListener("click", () => {
+      const { tgUrl } = buildLinks(ta.value);
+      if (tgUrl) window.open(tgUrl, "_blank", "noopener,noreferrer");
+    });
+
+    box.append(ta, waBtn, tgBtn, st);
+    root.append(box);
+    syncButtons();
+  }
+
   /* ================= PAGINE ================= */
+  const changelogHtml = () => {
+    const list = Array.isArray(CFG.changelog) ? CFG.changelog : [];
+    if (!list.length) return `<p>nessuna nota di aggiornamento registrata.</p>`;
+    return list.map((entry) => {
+      const items = (entry.items || []).map((x) => `<li>${x}</li>`).join("");
+      return `<p><b>v${entry.v}</b>${entry.date ? ` <span class="rm-note">(${entry.date})</span>` : ""}</p><ul>${items}</ul>`;
+    }).join("");
+  };
+
   const installHtml = () => {
     if (standalone) return `<p>✓ stai già usando il sito come app, perfetto!</p><p class="rm-note">se cambi telefono, ricordati di fare un backup (pagina dopo).</p>`;
     const ios = `<p><b>iPhone / iPad (Safari)</b></p>
@@ -230,6 +385,7 @@
       `<p>questo è il tuo spazio: musica, foto, minigiochi, un diario privato e qualche strumento utile.</p>
        <p>tutto quello che scrivi, aggiungi o spunti resta salvato <b>sul tuo dispositivo</b> (non va online). se cambi telefono o cancelli i dati del browser, lo perdi: per questo c'è il <b>💾 backup</b>.</p>
        <p>questo tutorial dura un minuto: usa <b>AVANTI</b> / <b>INDIETRO</b> qui sotto. lo riapri quando vuoi dall'icona <b>read-me.exe</b>.</p>` },
+    { t: "✦ novità", h: changelogHtml, onShow: markUpdatesSeen },
     { t: "☰ come ci si muove", h: () =>
       `<ul>
         <li>in alto trovi le schede: <span class="rm-tag">HOME</span> <span class="rm-tag">MP3</span> <span class="rm-tag">MEMORIES</span> <span class="rm-tag">GAMES</span> <span class="rm-tag">DIARY</span> <span class="rm-tag">BOX</span></li>
@@ -241,7 +397,7 @@
     { t: "♥ HOME", h: () =>
       `<p>la lettera si apre e si chiude col bottone <b>apri / chiudi</b>.</p>`
       + (has("cookieBtn") ? `<p>sotto c'è il <b>biscotto della fortuna</b>: uno nuovo ogni giorno, toccalo per aprirlo 🥠</p>` : "")
-      + (has("dailyMemePanel") ? `<p>c'è anche il bottone <b>daily meme</b>: ti fa vedere il meme del giorno, con audio e descrizione.</p>` : "") },
+      + (has("dmFab") || has("dailyMemePanel") ? `<p>c'è anche il bottone <b>daily meme</b>: ti fa vedere il meme del giorno.</p>` : "") },
     { t: "♫ MP3 e MEMORIES", h: () =>
       `<p><b>MP3</b>: scegli un brano dalla lista, usa PREV / PLAY / NEXT e la barra per spostarti nel pezzo. col <b>+</b> aggiungi un tuo mp3 con titolo e copertina (anche una GIF).</p>
        <p><b>MEMORIES</b>: sono le gallerie foto. tocca una galleria per vederla a schermo intero, scorri con le frecce o con lo swipe. col <b>+</b> ne crei una nuova, e dentro la galleria il <b>+</b> serve a modificarla, aggiungere foto o associare una canzone.</p>` },
@@ -249,36 +405,32 @@
       `<p>in alto scegli il gioco con i bottoni della scheda <span class="rm-tag">GAMES</span>.</p>
        <ul>
         <li><b>pac-man</b>: premi PLAY, muoviti con le frecce, i pulsanti o lo swipe sullo schermo.</li>
-        <li><b>bolle</b>: tocca o trascina il dito sul bubble wrap. antistress.</li>
-        <li>gli altri giochi si giocano toccando direttamente lo schermo.</li>
+        <li><b>pou / giochi extra</b>: si giocano toccando o usando i comandi a schermo.</li>
        </ul>` },
-    { t: "✎ DIARY", h: () =>
+    { t: "✎ DIARY (PIN privato)", h: () =>
       `<ul>
+        <li>il diario ha un <b>PIN separato</b> dal codice d'ingresso: al primo accesso lo imposti tu, e quando esci dalla scheda si blocca di nuovo.</li>
         <li>scegli il <b>mood</b>, scrivi (il titolo è facoltativo) e premi <b>salva nota</b>.</li>
-        <li>non sai cosa scrivere? premi <b>✦ spunto</b>.</li>
-        <li>puoi cercare, filtrare per mood, mettere le note tra le <b>★ preferite</b> e usare <b>👁 privacy</b> per sfocare il testo se qualcuno guarda.</li>
-        <li><b>esporta .txt</b> scarica tutto il diario come file di testo.</li>
+        <li>puoi usare <b>✦ spunto</b>, <b>★ preferite</b>, <b>👁 privacy</b> e <b>esporta .txt</b>.</li>
        </ul>` },
-    { t: "✉ BOX: todo e luoghi", h: () =>
-      `<p>la scheda <b>BOX</b> ha 4 sezioni: <span class="rm-tag">TODO</span> <span class="rm-tag">LUOGHI</span> <span class="rm-tag">PHOTO</span> <span class="rm-tag">SUONERIE</span></p>
-       <p><b>TODO</b>: appunti e cose da fare nella stessa lista. col <b>+</b> aggiungi un'attività, con data e ora se vuoi. <b>esporta calendario</b> crea un file .ics da aprire con Notion Calendar o Google Calendar.</p>
-       <p><b>LUOGHI</b>: le mappe con i posti da visitare.</p>` },
-    { t: "📷 BOX: photo", h: () =>
-      `<p>il <b>photobooth y2k</b>: concedi l'accesso alla fotocamera quando il browser lo chiede, scatta e salva le strisce di foto.</p>
-       <p>se la fotocamera non parte, controlla i permessi del browser o prova ad aprire il sito da Safari / Chrome invece che da un'app.</p>` },
+    { t: "✉ BOX: todo, timer, luoghi", h: () =>
+      `<p>la scheda <b>BOX</b> ha 4 sezioni: <span class="rm-tag">TODO</span> <span class="rm-tag">TIMER</span> <span class="rm-tag">LUOGHI</span> <span class="rm-tag">SUONERIE</span></p>
+       <p><b>TODO</b>: attività e appunti nella stessa lista, con data/ora ed esportazione calendario (.ics / Google Calendar).</p>
+       <p><b>TIMER</b> e <b>LUOGHI</b>: sessioni focus e mappe dei posti salvati.</p>` },
     { t: "♪ BOX: suonerie", h: () =>
       `<ol>
         <li>premi <b>SCEGLI UN AUDIO</b> (va bene anche un video).</li>
         <li>trascina la zona chiara sull'onda o usa gli slider <b>inizio</b> e <b>durata</b> (massimo 29 secondi).</li>
         <li>premi <b>ANTEPRIMA</b> per ascoltare, poi <b>CREA SUONERIA</b>.</li>
-        <li>su iPhone usa <b>SALVA SU IPHONE</b> e segui i passaggi che compaiono (GarageBand → Condividi → Suoneria).</li>
-       </ol>
-       <p>se il tuo file non è supportato, usa <b>CONVERTI AUDIO</b> e riprova.</p>` },
+        <li>su iPhone usa <b>SALVA SU IPHONE</b> e segui i passaggi (GarageBand → Condividi → Suoneria).</li>
+       </ol>` },
+    { t: "🎨 aspetto e suoni", h: () => `<p>personalizza tema, dimensione del testo, animazioni e suoni.</p>`, init: initAppearance },
+    { t: "📡 uso offline", h: () => `<p>scarica in cache foto e brani del sito per aprirli anche senza connessione.</p>`, init: initOffline },
+    { t: "✉ scrivimi", h: () => `<p>invia un messaggio già pronto su WhatsApp o Telegram senza bisogno di un server.</p>`, init: initContact },
     { t: "📲 sulla schermata Home", h: installHtml },
     { t: "💾 backup", h: () =>
       `<p>i tuoi dati stanno solo su questo dispositivo. con il backup crei un file da tenere al sicuro (in iCloud, Drive, o mandandotelo): serve se cambi telefono o se il browser cancella i dati.</p>
-       <p><b>esporta</b> salva diario, todo, gallerie, brani e foto aggiunti. <b>importa</b> li rimette (sovrascrive quelli attuali).</p>
-       <p class="rm-note">se hai tante foto e mp3 il file può pesare parecchio.</p>`,
+       <p><b>esporta</b> salva diario, todo, gallerie, brani e foto aggiunti. <b>importa</b> li rimette (sovrascrive quelli attuali).</p>`,
       init: initBackup },
     { t: "☆ ultime cose", h: () =>
       `<p>nel sito ci sono dei <b>segreti nascosti</b>... prova a toccare tante volte, di fila, le cose in alto vicino al titolo ★</p>
@@ -290,7 +442,16 @@
   const icon = el("button", "rm-icon");
   icon.type = "button";
   icon.setAttribute("aria-label", "Apri read-me.exe");
-  icon.append(el("span", "rm-icon-img", "📄"), el("span", "rm-icon-label", "read-me.exe"));
+  const iconImg = el("span", "rm-icon-img", "📄");
+  const badge = el("span", "rm-badge", "!");
+  badge.hidden = true;
+  iconImg.append(badge);
+  icon.append(iconImg, el("span", "rm-icon-label", "read-me.exe"));
+
+  function updateBadge() {
+    badge.hidden = !hasUpdates();
+  }
+  updateBadge();
 
   const overlay = el("div", "rm-overlay");
   overlay.hidden = true;
@@ -302,9 +463,10 @@
   const head = el("div", "rm-head");
   head.append(el("span", "rm-title", "◈ READ-ME.EXE"));
   const headBtns = el("div", "rm-head-btns");
+  const newsBtn = el("button", "rm-close", "✦"); newsBtn.type = "button"; newsBtn.setAttribute("aria-label", "Novità");
   const bkBtn = el("button", "rm-close", "💾"); bkBtn.type = "button"; bkBtn.setAttribute("aria-label", "Backup");
   const closeBtn = el("button", "rm-close", "✕"); closeBtn.type = "button"; closeBtn.setAttribute("aria-label", "Chiudi");
-  headBtns.append(bkBtn, closeBtn);
+  headBtns.append(newsBtn, bkBtn, closeBtn);
   head.append(headBtns);
 
   const body = el("div", "rm-body");
@@ -329,6 +491,7 @@
     body.innerHTML = "<h2></h2>" + p.h();
     body.firstChild.textContent = p.t;
     if (p.init) p.init(body);
+    if (p.onShow) p.onShow();
     body.scrollTop = 0;
     count.textContent = `${page + 1}/${PAGES.length}`;
     prev.disabled = page === 0;
@@ -336,12 +499,15 @@
     [...dots.children].forEach((d, k) => d.classList.toggle("on", k === page));
   }
 
-  function open(at = 0) { show(at); overlay.hidden = false; closeBtn.focus(); }
-  function close() { overlay.hidden = true; icon.focus(); }
+  const newsIndex = PAGES.findIndex((p) => p.onShow === markUpdatesSeen);
   const backupIndex = PAGES.findIndex((p) => p.init === initBackup);
 
-  icon.addEventListener("click", () => open(0));
-  bkBtn.addEventListener("click", () => show(backupIndex));
+  function open(at = 0) { show(at); overlay.hidden = false; closeBtn.focus(); }
+  function close() { overlay.hidden = true; icon.focus(); }
+
+  icon.addEventListener("click", () => open(hasUpdates() && newsIndex >= 0 ? newsIndex : 0));
+  newsBtn.addEventListener("click", () => show(newsIndex >= 0 ? newsIndex : 0));
+  bkBtn.addEventListener("click", () => show(backupIndex >= 0 ? backupIndex : 0));
   closeBtn.addEventListener("click", close);
   prev.addEventListener("click", () => show(page - 1));
   next.addEventListener("click", () => (page === PAGES.length - 1 ? close() : show(page + 1)));
@@ -350,11 +516,10 @@
     if (overlay.hidden) return;
     const t = e.target && e.target.tagName;
     if (e.key === "Escape") close();
-    else if (t !== "INPUT" && e.key === "ArrowRight") next.click();
-    else if (t !== "INPUT" && e.key === "ArrowLeft") prev.click();
+    else if (t !== "INPUT" && t !== "TEXTAREA" && e.key === "ArrowRight") next.click();
+    else if (t !== "INPUT" && t !== "TEXTAREA" && e.key === "ArrowLeft") prev.click();
   });
 
-  // l'icona si nasconde mentre scorri e torna quando ti fermi
   let awayT;
   window.addEventListener("scroll", () => {
     icon.classList.add("rm-away");
@@ -364,7 +529,6 @@
 
   document.body.append(icon, overlay);
 
-  // prima volta: si apre da sola dopo codice d'accesso + intro (una volta sola)
   function autoOpen() {
     if (lsGet(SEEN_KEY) === "1") return;
     let tries = 0;

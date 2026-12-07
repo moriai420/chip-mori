@@ -988,10 +988,10 @@ function resetPacGame() {
   pac = { x: 1, y: 1, dir: { x: 1, y: 0 }, nextDir: { x: 1, y: 0 } };
 
   rivals = [
-    { name: "E", x: 7, y: 8, color: "#a98bec", dir: { x: 0, y: -1 }, released: true, releaseAt: 0, stepMod: 2 },
-    { name: "MANU", x: 8, y: 8, color: "#5d5580", dir: { x: 0, y: -1 }, released: false, releaseAt: 16, stepMod: 2 },
-    { name: "ELE", x: 6, y: 8, color: "#d9c8fb", dir: { x: 0, y: -1 }, released: false, releaseAt: 34, stepMod: 2 },
-    { name: "GAY", x: 9, y: 8, color: "#8c8c8c", dir: { x: 0, y: -1 }, released: false, releaseAt: 52, stepMod: 2 }
+    { name: "CORPO", x: 7, y: 8, color: "#a98bec", dir: { x: 0, y: -1 }, released: true, releaseAt: 0, stepMod: 2 },
+    { name: "CRISTO", x: 8, y: 8, color: "#5d5580", dir: { x: 0, y: -1 }, released: false, releaseAt: 16, stepMod: 2 },
+    { name: "SPIRITO", x: 6, y: 8, color: "#d9c8fb", dir: { x: 0, y: -1 }, released: false, releaseAt: 34, stepMod: 2 },
+    { name: "SANTO", x: 9, y: 8, color: "#8c8c8c", dir: { x: 0, y: -1 }, released: false, releaseAt: 52, stepMod: 2 }
   ];
 
   pacScore = 0;
