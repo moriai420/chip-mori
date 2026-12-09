@@ -1,7 +1,7 @@
 window.SITE = {
   id: "mori",
   name: "SOFT.SIGNAL // MORI'S",
-  unlockCode: "1102",
+  unlockCode: "1102", // serve anche per "ho dimenticato il PIN" del diario (uguale a SECRET_CODE in app_mori.js)
   birthday: { month: 4, day: 27 }, // mese 1-12 (4 = aprile)
   friendSince: "2005-04-27",
 
@@ -17,8 +17,16 @@ window.SITE = {
   },
 
   // Alza "version" quando aggiorni: fa comparire il pallino "Novità"
-  version: 4,
+  version: 5,
   changelog: [
+    {
+      v: 5,
+      date: "09/12/2026",
+      items: [
+        "backup completo: ora salva anche brani, gallerie, todo, buoni, bucket list e il resto",
+        "salvataggio offline: scarica tutte le foto e gli mp3"
+      ]
+    },
     {
       v: 4,
       date: "07/12/2026",
@@ -31,6 +39,14 @@ window.SITE = {
       ]
     }
   ],
+
+  // BACKUP: cosa finisce nel file json.
+  // Regola: ogni chiave di localStorage che inizia con uno di questi prefissi viene salvata.
+  // Se aggiungi sezioni nuove, usa sempre il prefisso "mori_" per le chiavi e finiscono nel backup da sole.
+  // (impostazioni e PIN del diario li aggiunge già readme.js)
+  storagePrefixes: ["mori_", "nfc_", "francesca_sites_"],
+  // database IndexedDB con le foto/mp3 aggiunti da te (deve combaciare con BLOB_DB_NAME in app_mori.js)
+  dbNames: ["mori_blobs_v1"],
 
   // "Scrivimi" (senza server: apre wa.me o t.me con testo già pronto)
   contact: {
@@ -86,16 +102,31 @@ window.SITE = {
     "oggi sei bellissima, come sempre"
   ],
 
+  // file scaricati dal bottone "salva tutto offline".
+  // Qui vanno solo foto, audio e icone: le pagine (html/css/js) le salva già da solo il service worker quando apri il sito.
   offlineAssets: [
-    "./",
-    "index.html",
-    "style.css",
-    "app.js",
-    "suonerie.js",
-    "site-config.js",
     "assets/audio/canzone1.mp3",
+    "assets/audio/canzone2.mp3",
+    "assets/audio/canzone3.mp3",
+    "assets/foto/citta1.jpg",
+    "assets/foto/citta2.jpg",
+    "assets/foto/citta3.jpg",
+    "assets/foto/citta4.jpg",
+    "assets/foto/citta5.jpg",
+    "assets/foto/citta6.jpg",
+    "assets/foto/citta7.jpg",
+    "assets/foto/cover1.gif",
     "assets/foto/cover1.jpg",
+    "assets/foto/cover2.jpg",
+    "assets/foto/cover3.jpg",
+    "assets/foto/icon-192.png",
+    "assets/foto/icon-512.png",
+    "assets/foto/icona-sito.gif",
     "assets/foto/mare1.jpg",
+    "assets/foto/mare2.jpg",
+    "assets/foto/mare3.jpg",
+    "assets/foto/mare4.jpg",
+    "assets/foto/mare5.jpg",
     "assets/foto/sfondo.jpg"
   ]
 };
