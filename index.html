@@ -493,6 +493,52 @@
           </div>
         </div>
       </section>
+     
+      <!-- style.wishlist -->
+<section id="tab-style" class="panel">
+  <div class="window-header">
+    <span class="win-title">✦ STYLE_WISHLIST.DIR</span>
+    <span class="win-tag">STYLE</span>
+  </div>
+
+  <div class="panel-body">
+    <div id="box-style" class="box-sec">
+      <div id="styleGridView">
+        <div class="add-bar">
+          <h3 class="box-title" style="margin:0;">✦ style wishlist</h3>
+          <button
+            type="button"
+            id="stylePlusBtn"
+            class="plus-btn"
+            aria-expanded="false"
+            aria-controls="styleAddPanel"
+            aria-label="Aggiungi capo"
+          >+</button>
+        </div>
+
+        <div id="styleAddPanel" class="add-panel" hidden>
+          <div class="add-panel-title">+ NUOVO CAPO</div>
+          <input type="text" id="styleNameInput" class="retro-select" placeholder="Nome capo (es. Cardigan lana)..." />
+          <input type="text" id="styleCostInput" class="retro-select" placeholder="Costo (es. 45€)..." />
+          <input type="text" id="styleShopInput" class="retro-select" placeholder="Dove comprarlo (nome negozio o link)..." />
+          <textarea id="styleReasonInput" rows="2" class="retro-textarea" placeholder="Motivazione (perché lo vuoi / con cosa lo abbini)..."></textarea>
+          <textarea id="styleDescInput" rows="2" class="retro-textarea" placeholder="Descrizione (colore, taglia, materiale, dettagli)..."></textarea>
+
+          <label class="helper-text" for="stylePhotoFileInput" style="margin:0;">foto capo (file dal dispositivo o URL):</label>
+          <input type="file" id="stylePhotoFileInput" accept="image/*" class="retro-select" />
+          <input type="text" id="stylePhotoUrlInput" class="retro-select" placeholder="Oppure URL/percorso foto..." />
+
+          <button type="button" id="styleAddBtn" class="retro-btn green-accent">+ SALVA CAPO</button>
+        </div>
+
+        <p id="styleMsg" class="form-msg" role="status"></p>
+        <div id="styleGrid" class="style-grid"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+    
     </main>
 
     <!-- Persistent Audio Element -->
@@ -596,6 +642,8 @@
     document.body.append(fab, modal);
   })();
   </script>
+
+
   <script>
     const EMBED_ITALY = "https://www.google.com/maps/d/u/2/embed?mid=1xCEaxyusZXprX3tg1Ce0ZscNLjPbYjk&ehbc=2E312F";
     const EMBED_JAPAN = "https://www.google.com/maps/d/u/2/embed?mid=1EXKpzqMBNPKgYwg8gIV52kOlgmQVrnI&ehbc=2E312F";
@@ -610,5 +658,168 @@
       frameJapan.src = EMBED_JAPAN;
     }
   </script>
+
+  <!-- STYLE: pulsante flottante laterale, separato dalla barra BOX -->
+    <style>
+    #styleFab{position:fixed;right:14px;bottom:calc(76px + env(safe-area-inset-bottom,0px));top:auto;z-index:91;font:700 12px "Space Mono",monospace;background:#7e3af2;color:white;border:2px solid #3b2f63;border-radius:6px;padding:10px 12px;box-shadow:inset 1px 1px 0 #ffffff88,3px 3px 0 #3b2f63;cursor:pointer;text-shadow:1px 1px 0 #3b2f63}
+    #styleFab:active{transform:translate(1px,1px);box-shadow:none}
+    #stylePopup{position:fixed;inset:0;z-index:210;background:rgba(25,15,50,.72);display:none;align-items:center;justify-content:center;padding:12px}
+    #stylePopup.open{display:flex}
+    #stylePopup .style-popup-box{width:100%;max-width:480px;max-height:min(92dvh,760px);background:#eceee9;border:2px solid #3b2f63;border-radius:8px;box-shadow:4px 4px 0 #000;display:flex;flex-direction:column;overflow:hidden}
+    #stylePopup .style-popup-bar{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:#3b2f63;color:#fff;font:700 11px "Space Mono",monospace}
+    #stylePopup .style-popup-bar button{font:700 11px "Space Mono",monospace;background:#a98bec;color:#fff;border:1px solid white;border-radius:4px;padding:3px 8px;cursor:pointer}
+    #stylePopup .style-popup-scroll{overflow-y:auto;min-height:0;padding:10px}
+    #stylePopup #tab-style{display:block;width:100%}
+    #stylePopup .style-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    #stylePopup .style-card{min-width:0;border:1px solid #3b2f63;border-radius:6px;padding:10px;background:#ead8b8;color:#352b43;overflow-wrap:anywhere}
+    #stylePopup .style-card img{width:100%;max-height:180px;object-fit:cover;border-radius:4px}
+    #stylePopup .style-card button{margin-top:8px}
+    @media(max-width:600px){#styleFab{right:10px;bottom:calc(76px + env(safe-area-inset-bottom,0px))}}
+  </style>
+  <button id="styleFab" type="button" aria-label="Apri Style Wishlist">✦ STYLE</button>
+  <script>
+  (() => {
+    const fab = document.getElementById("styleFab");
+    const stylePanel = document.getElementById("tab-style");
+      if (fab && stylePanel) {
+        const popup = document.createElement("div");
+        popup.id = "stylePopup";
+        popup.setAttribute("role", "dialog");
+        popup.setAttribute("aria-modal", "true");
+        popup.setAttribute("aria-label", "Style Wishlist");
+        popup.innerHTML = '<div class="style-popup-box"><div class="style-popup-bar"><span>✦ STYLE_WISHLIST.DIR</span><button type="button" id="styleCloseBtn">CHIUDI ✕</button></div><div class="style-popup-scroll"></div></div>';
+        popup.querySelector(".style-popup-scroll").appendChild(stylePanel);
+        document.body.appendChild(popup);
+        const close = () => { popup.classList.remove("open"); fab.focus(); };
+        fab.addEventListener("click", () => { popup.classList.add("open"); popup.querySelector("#styleCloseBtn").focus(); });
+        popup.querySelector("#styleCloseBtn").addEventListener("click", close);
+        popup.addEventListener("click", e => { if (e.target === popup) close(); });
+        document.addEventListener("keydown", e => { if (e.key === "Escape" && popup.classList.contains("open")) close(); });
+      }
+    const grid = document.getElementById("styleGrid");
+    const plus = document.getElementById("stylePlusBtn");
+    const addPanel = document.getElementById("styleAddPanel");
+    const addBtn = document.getElementById("styleAddBtn");
+    const msg = document.getElementById("styleMsg");
+    const fields = {
+      name: document.getElementById("styleNameInput"),
+      cost: document.getElementById("styleCostInput"),
+      shop: document.getElementById("styleShopInput"),
+      reason: document.getElementById("styleReasonInput"),
+      desc: document.getElementById("styleDescInput"),
+      photo: document.getElementById("stylePhotoUrlInput"),
+      file: document.getElementById("stylePhotoFileInput")
+    };
+    const KEY = "moris_style_wishlist_v1";
+    let items = [];
+    try { items = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch(e) { items = []; }
+
+    const save = () => localStorage.setItem(KEY, JSON.stringify(items));
+      const gridView = document.getElementById("styleGridView");
+      const detail = document.createElement("section");
+      detail.id = "styleDetailView";
+      detail.hidden = true;
+      gridView.after(detail);
+      const make = (tag, cls, text) => {
+        const el = document.createElement(tag);
+        if (cls) el.className = cls;
+        if (text !== undefined) el.textContent = text;
+        return el;
+      };
+      const photoBox = (item, cls) => {
+        const box = make("div", cls);
+        if (item.photo) {
+          const img = document.createElement("img");
+          img.src = item.photo;
+          img.alt = item.name || "Foto capo";
+          img.onerror = () => { box.replaceChildren(make("span", "", "♡ no photo")); };
+          box.append(img);
+        } else box.append(make("span", "", "♡ no photo"));
+        return box;
+      };
+      const showGrid = () => {
+        detail.hidden = true;
+        gridView.hidden = false;
+      };
+      const showDetail = (index) => {
+        const item = items[index];
+        if (!item) return showGrid();
+        gridView.hidden = true;
+        detail.hidden = false;
+        detail.replaceChildren();
+        const actions = make("div", "style-detail-top");
+        const back = make("button", "style-back-btn", "← INDIETRO");
+        back.type = "button";
+        back.onclick = showGrid;
+        const del = make("button", "style-del-btn", "ELIMINA");
+        del.type = "button";
+        del.onclick = () => {
+          if (!confirm('Eliminare "' + (item.name || "questo capo") + '"?')) return;
+          items.splice(index, 1);
+          try { save(); } catch (e) { items.splice(index, 0, item); alert("Impossibile salvare la modifica."); return; }
+          render(); showGrid();
+        };
+        actions.append(back, del);
+        const layout = make("div", "style-detail-layout");
+        const info = make("div", "style-detail-info");
+        info.append(make("h3", "style-detail-title", item.name || "senza nome"));
+        [["costo",item.cost],["negozio",item.shop],["perché lo vuoi",item.reason],["descrizione",item.desc]].forEach(([label,value]) => {
+          if (!value) return;
+          const row = make("div", "style-detail-row");
+          row.append(make("span", "style-label", label), make("div", "style-val", value));
+          info.append(row);
+        });
+        layout.append(info, photoBox(item, "style-detail-photo"));
+        detail.append(actions, layout);
+      };
+      const render = () => {
+        if (!grid) return;
+        grid.replaceChildren();
+        if (!items.length) {
+          grid.append(make("p", "helper-text", "nessun capo salvato ancora, premi + per aggiungerne uno ✦"));
+          return;
+        }
+        items.forEach((item, index) => {
+          const card = make("button", "style-card");
+          card.type = "button";
+          card.setAttribute("aria-label", "Apri " + (item.name || "capo"));
+          card.append(photoBox(item, "style-card-img"), make("span", "style-card-name", item.name || "senza nome"));
+          card.addEventListener("click", () => showDetail(index));
+          grid.append(card);
+        });
+      };
+    if (plus && addPanel) plus.addEventListener("click", () => {
+      addPanel.hidden = !addPanel.hidden;
+      plus.setAttribute("aria-expanded", String(!addPanel.hidden));
+    });
+    if (addBtn) addBtn.addEventListener("click", async () => {
+      const name = fields.name?.value.trim();
+      if (!name) { if(msg) msg.textContent = "scrivi almeno il nome del capo!"; return; }
+      let photo = fields.photo?.value.trim() || "";
+      const file = fields.file?.files?.[0];
+      if (file) photo = await new Promise(resolve => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => resolve("");
+        reader.readAsDataURL(file);
+      });
+      items.unshift({
+        name, cost:fields.cost?.value.trim() || "", shop:fields.shop?.value.trim() || "",
+        reason:fields.reason?.value.trim() || "", desc:fields.desc?.value.trim() || "", photo
+      });
+      try { save(); } catch(e) {
+        if(msg) msg.textContent = "immagine troppo grande: prova con una foto più piccola o usa un URL.";
+        items.shift(); return;
+      }
+      Object.values(fields).forEach(el => { if(el && el.type !== "file") el.value = ""; else if(el) el.value = ""; });
+      if(addPanel) addPanel.hidden = true;
+      if(plus) plus.setAttribute("aria-expanded","false");
+      if(msg) msg.textContent = "capo salvato! ✦";
+      render();
+    });
+    render();
+  })();
+  </script>
+
 </body>
 </html>
