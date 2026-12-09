@@ -338,7 +338,7 @@
         <div class="panel-body">
           <div id="boxSwitcher" class="box-switcher">
             <button type="button" class="retro-btn pink-accent active-sub" data-box="todo">TODO</button>
-            <button type="button" class="retro-btn green-accent" data-box="timer">TIMER</button>
+            <button type="button" class="retro-btn green-accent" data-box="sites">SITES</button>
             <button type="button" class="retro-btn" data-box="places">LUOGHI</button>
             <button type="button" class="retro-btn" data-box="suonerie">SUONERIE</button>
           </div>
@@ -379,26 +379,25 @@
             <p class="helper-text" style="margin-top:8px;">le attività con data si possono salvare in calendario (.ics o Google Calendar): se Notion Calendar è collegato al tuo calendario, le vedi anche lì.</p>
           </div>
 
-          <!-- Timer / Pomodoro per concentrarsi -->
-          <div id="box-timer" class="box-sec">
-            <h3 class="box-title">timer / pomodoro focus</h3>
-            <div id="timerPresets" class="timer-presets">
-              <button type="button" class="retro-btn small-btn active-sub" data-minutes="25">25:00 FOCUS</button>
-              <button type="button" class="retro-btn small-btn" data-minutes="5">05:00 PAUSA</button>
-              <button type="button" class="retro-btn small-btn" data-minutes="15">15:00 LUNGA</button>
+          <!-- SITES: salva siti con icona personalizzata o automatica -->
+          <div id="box-sites" class="box-sec">
+            <div class="add-bar">
+              <h3 class="box-title" style="margin:0;">(￣_￣|||) sites</h3>
+              <button type="button" id="sitePlusBtn" class="plus-btn" aria-expanded="false" aria-controls="siteAddPanel" aria-label="Aggiungi sito">+</button>
             </div>
-            <div class="capsule-box pomo-box">
-              <div id="pomoLabel" class="pomo-label">SESSIONE FOCUS</div>
-              <div id="pomoDisplay" class="pomo-display">25:00</div>
-              <div class="pomo-bar"><i id="pomoBarFill"></i></div>
+
+            <div id="siteAddPanel" class="add-panel" hidden>
+              <div class="add-panel-title">+ NUOVO SITO</div>
+              <input type="text" id="siteNameInput" class="retro-select" placeholder="Nome sito (es. Pinterest)..." />
+              <input type="text" id="siteUrlInput" class="retro-select" placeholder="Link sito (es. pinterest.com)..." />
+              <label class="helper-text" style="margin:0;">icona (lascia vuoto per icona automatica dal sito, oppure emoji / URL / file):</label>
+              <input type="text" id="siteIconInput" class="retro-select" placeholder="Emoji (es. 🎀) o URL icona (opzionale)..." />
+              <input type="file" id="siteIconFileInput" accept="image/*" class="retro-select" />
+              <button type="button" id="siteAddBtn" class="retro-btn green-accent">+ SALVA SITO</button>
             </div>
-            <div class="diary-actions">
-              <button type="button" id="pomoStartBtn" class="retro-btn green-accent">▶ AVVIA</button>
-              <button type="button" id="pomoPauseBtn" class="retro-btn">❚❚ PAUSA</button>
-              <button type="button" id="pomoResetBtn" class="retro-btn pink-accent">↺ RESET</button>
-            </div>
-            <p id="pomoStatus" class="helper-text" style="margin-top:8px;">Pronto.</p>
-            <p id="pomoCount" class="helper-text"></p>
+            <p id="siteMsg" class="form-msg" role="status"></p>
+
+            <div id="sitesGrid" class="sites-grid"></div>
           </div>
 
           <!-- LUOGHI -->
@@ -474,7 +473,9 @@
                 <button type="button" id="ringMakeBtn" class="retro-btn green-accent">✂ CREA SUONERIA</button>
               </div>
             </div>
-            <a href="https://online-audio-converter.com/it/" class="mori-ringtone-btn">♪ converti audio </a>
+
+            <a href="https://online-audio-converter.com/it/" target="_blank" rel="noopener noreferrer" class="retro-btn full-width rg-dl">♪ converti file </a>
+            <a href="https://snapany.com" target="_blank" rel="noopener noreferrer" class="retro-btn full-width rg-dl">♪ converti URL (yt) in mp3</a>
             <p id="ringStatus" class="helper-text rg-status" role="status"></p>
 
             <div id="ringResult" class="rg-result" hidden>

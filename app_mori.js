@@ -1644,7 +1644,7 @@ renderDiaryEntries();
     });
   }
   const hint = document.querySelector("#game-pacman .helper-text");
-  if (hint) hint.textContent = "Frecce, pulsanti o swipe sul gioco. Nemici: E, MANU, ELE, GAY.";
+  if (hint) hint.textContent = "Frecce, pulsanti o swipe sul gioco.";
 
   const grid = $("bubbleGrid"), cnt = $("bubbleCount"), tot = $("bubbleTotal"), KEY = "mori_bubbles_total_v1";
   if (grid && cnt && tot) {
@@ -2023,109 +2023,148 @@ const EGG_MESSAGES = {
   }
   render();
 
-  const POMO_KEY = "mori_pomo_v1";
-  const display = $("pomoDisplay"), label = $("pomoLabel"), status = $("pomoStatus"), bar = $("pomoBarFill"), countEl = $("pomoCount");
-  if (!display) return;
-  const presets = document.querySelectorAll("#timerPresets .retro-btn");
-  const LABELS = { 25: "SESSIONE FOCUS", 5: "PAUSA BREVE", 15: "PAUSA LUNGA" };
+// ---------- SITES (salva siti con icona personalizzata o automatica) ----------
+  const SITES_KEY = "mori_sites_v1";
+  let sites = lsGet(SITES_KEY, []);
+  if (!Array.isArray(sites)) sites = [];
+  const saveSites = () => lsSet(SITES_KEY, sites);
 
-  let minutes = 25, totalMs = 25 * 60000, remainingMs = totalMs, endAt = null, timer = null, ac = null;
+  const sitePanel = setupPlus("sitePlusBtn", "siteAddPanel", () => $("siteNameInput").focus());
+  const sitesGrid = $("sitesGrid");
+  const siteMsg = $("siteMsg");
 
-  const todayKey = () => { const n = new Date(); return `${n.getFullYear()}-${pad(n.getMonth() + 1)}-${pad(n.getDate())}`; };
-  const getDone = () => { const s = lsGet(POMO_KEY, null); return s && s.day === todayKey() ? s.n : 0; };
-  const paintCount = () => { if (countEl) countEl.textContent = `sessioni focus completate oggi: ${getDone()}`; };
+  function normalizeSiteUrl(raw) {
+    const trimmed = String(raw || "").trim();
+    if (!trimmed) return "";
+    return /^https?:\/\//i.test(trimmed) ? trimmed : "https://" + trimmed;
+  }
 
-  function beep() {
+  function getAutoFavicon(url) {
     try {
-      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-      if (ac.state === "suspended") ac.resume();
-      [0, 0.28, 0.56].forEach((t, i) => {
-        const o = ac.createOscillator(), g = ac.createGain();
-        o.type = "square"; o.frequency.value = [660, 880, 1100][i];
-        g.gain.setValueAtTime(0.07, ac.currentTime + t);
-        g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + t + 0.22);
-        o.connect(g); g.connect(ac.destination); o.start(ac.currentTime + t); o.stop(ac.currentTime + t + 0.24);
+      const domain = new URL(url).hostname;
+      return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`;
+    } catch {
+      return "";
+    }
+  }
+
+  function siteFileToIcon(file) {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement("canvas");
+          c.width = 96;
+          c.height = 96;
+          const ctx = c.getContext("2d");
+          const r = Math.max(96 / img.width, 96 / img.height);
+          const w = img.width * r;
+          const h = img.height * r;
+          ctx.drawImage(img, (96 - w) / 2, (96 - h) / 2, w, h);
+          resolve(c.toDataURL("image/png"));
+        };
+        img.onerror = () => resolve(reader.result);
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function renderSites() {
+    if (!sitesGrid) return;
+    sitesGrid.innerHTML = "";
+    if (sites.length === 0) {
+      sitesGrid.appendChild(mk("p", "helper-text", "nessun sito salvato. premi + per aggiungerne uno ♥"));
+      return;
+    }
+
+    sites.forEach((site) => {
+      const card = mk("div", "site-card");
+
+      const link = document.createElement("a");
+      link.className = "site-link";
+      link.href = site.url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+
+      const iconBox = mk("div", "site-icon");
+      const iconVal = (site.icon || "").trim();
+      const isImg = !iconVal || iconVal.startsWith("http") || iconVal.startsWith("data:") || iconVal.startsWith("assets/");
+
+      if (isImg) {
+        const img = document.createElement("img");
+        img.src = iconVal || getAutoFavicon(site.url);
+        img.alt = site.name;
+        img.onerror = () => { iconBox.textContent = "🌐"; };
+        iconBox.appendChild(img);
+      } else {
+        iconBox.textContent = iconVal;
+      }
+
+      const nameEl = mk("span", "site-name", site.name);
+
+      const del = mk("button", "delete-note-btn site-del-btn", "✕");
+      del.type = "button";
+      del.setAttribute("aria-label", "elimina sito");
+      del.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (confirm(`eliminare "${site.name}"?`)) {
+          sites = sites.filter((s) => s.id !== site.id);
+          saveSites();
+          renderSites();
+        }
       });
-    } catch {}
+
+      link.append(iconBox, nameEl);
+      card.append(link, del);
+      sitesGrid.appendChild(card);
+    });
   }
 
-  function paint() {
-    const s = Math.max(0, Math.ceil(remainingMs / 1000));
-    display.textContent = `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
-    if (label) label.textContent = LABELS[minutes] || "TIMER";
-    if (bar) bar.style.width = `${Math.min(100, Math.max(0, (1 - remainingMs / totalMs) * 100))}%`;
-  }
+  async function addSite() {
+    const nameIn = $("siteNameInput");
+    const urlIn = $("siteUrlInput");
+    const iconIn = $("siteIconInput");
+    const fileIn = $("siteIconFileInput");
+    const btn = $("siteAddBtn");
 
-  function persist() { lsSet("mori_timer_state_v1", { minutes, remainingMs, endAt }); }
-
-  function stopLoop() { clearInterval(timer); timer = null; }
-
-  function finish(silent) {
-    stopLoop(); endAt = null; remainingMs = 0; paint(); persist();
-    if (minutes === 25) {
-      const s = lsGet(POMO_KEY, null);
-      lsSet(POMO_KEY, { day: todayKey(), n: (s && s.day === todayKey() ? s.n : 0) + 1 });
-      paintCount();
+    const name = nameIn.value.trim();
+    const url = normalizeSiteUrl(urlIn.value);
+    if (!name || !url) {
+      flash(siteMsg, "inserisci nome e link del sito ✎");
+      return;
     }
-    if (status) status.textContent = minutes === 25 ? "tempo scaduto! bravissima ♥ ora fai una pausa." : "pausa finita. si riparte? ✦";
-    if (!silent) { beep(); buzz([200, 100, 200, 100, 400]); }
-  }
 
-  function loop() {
-    remainingMs = endAt - Date.now();
-    if (remainingMs <= 0) return finish(false);
-    paint();
-  }
-
-  function start() {
-    if (timer) return;
-    if (remainingMs <= 0) remainingMs = totalMs;
-    try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); } catch {}
-    endAt = Date.now() + remainingMs;
-    timer = setInterval(loop, 250);
-    if (status) status.textContent = minutes === 25 ? "focus in corso... tu puoi ✦" : "pausa in corso... respira ☾";
-    persist(); loop();
-  }
-
-  function pause() {
-    if (!timer) return;
-    remainingMs = Math.max(0, endAt - Date.now());
-    stopLoop(); endAt = null; persist(); paint();
-    if (status) status.textContent = "in pausa.";
-  }
-
-  function reset() {
-    stopLoop(); endAt = null; remainingMs = totalMs; persist(); paint();
-    if (status) status.textContent = "pronto.";
-  }
-
-  function setPreset(min) {
-    stopLoop(); endAt = null;
-    minutes = min; totalMs = min * 60000; remainingMs = totalMs;
-    presets.forEach((b) => b.classList.toggle("active-sub", Number(b.dataset.minutes) === min));
-    persist(); paint();
-    if (status) status.textContent = "pronto.";
-  }
-
-  presets.forEach((b) => b.addEventListener("click", () => setPreset(Number(b.dataset.minutes))));
-  $("pomoStartBtn").addEventListener("click", start);
-  $("pomoPauseBtn").addEventListener("click", pause);
-  $("pomoResetBtn").addEventListener("click", reset);
-
-  const saved = lsGet("mori_timer_state_v1", null);
-  if (saved && LABELS[saved.minutes]) {
-    minutes = saved.minutes; totalMs = minutes * 60000;
-    presets.forEach((b) => b.classList.toggle("active-sub", Number(b.dataset.minutes) === minutes));
-    if (saved.endAt) {
-      remainingMs = saved.endAt - Date.now();
-      if (remainingMs <= 0) { endAt = saved.endAt; finish(true); if (status) status.textContent = "il timer è finito mentre eri via ♥"; }
-      else { endAt = saved.endAt; timer = setInterval(loop, 250); if (status) status.textContent = "timer in corso..."; paint(); }
-    } else {
-      remainingMs = Math.min(totalMs, Math.max(0, saved.remainingMs || totalMs));
-      paint();
+    btn.disabled = true;
+    let icon = iconIn.value.trim();
+    if (fileIn.files && fileIn.files[0]) {
+      icon = await siteFileToIcon(fileIn.files[0]);
     }
-  } else {
-    paint();
+
+    sites.unshift({ id: uid("st"), name, url, icon });
+    if (!saveSites()) {
+      sites.shift();
+      btn.disabled = false;
+      return flash(siteMsg, "salvataggio non riuscito (spazio pieno?)", 4000);
+    }
+
+    nameIn.value = "";
+    urlIn.value = "";
+    iconIn.value = "";
+    fileIn.value = "";
+    btn.disabled = false;
+    buzz(20);
+    renderSites();
+    sitePanel.close();
   }
-  paintCount();
+
+  if ($("siteAddBtn")) {
+    $("siteAddBtn").addEventListener("click", addSite);
+    $("siteUrlInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") addSite();
+    });
+  }
+  renderSites();
 })();
