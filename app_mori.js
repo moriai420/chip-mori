@@ -2024,7 +2024,7 @@ const EGG_MESSAGES = {
   render();
 
 // ---------- SITES (salva siti con icona personalizzata o automatica) ----------
-  const SITES_KEY = "mori_sites_v1";
+  const SITES_KEY = "francesca_sites_v1";
   let sites = lsGet(SITES_KEY, []);
   if (!Array.isArray(sites)) sites = [];
   const saveSites = () => lsSet(SITES_KEY, sites);
