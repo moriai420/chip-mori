@@ -110,7 +110,7 @@
       parts.push("]}"); db.close();
     }
     parts.push("]}");
-    return { blob: new Blob(parts, { type: "application/json" }), files, texts: Object.keys(ls).length };
+    return { blob: new Blob(parts, { type: "application/json" }), files, texts: Object.keys(ls).length, keys: Object.keys(ls).filter((k) => !/^rm_/.test(k)) };
   }
 
   async function saveFile(blob, name) {
@@ -167,10 +167,10 @@
       if (busy) return; busy = true; exp.disabled = true; ok.hidden = true; pending = null;
       try {
         st.textContent = "preparo il backup...";
-        const { blob, files, texts } = await buildBackup((n) => { st.textContent = `preparo il backup... (${n} file)`; });
+        const { blob, files, texts, keys } = await buildBackup((n) => { st.textContent = `preparo il backup... (${n} file)`; });
         const name = `backup-${slug(SITE.id || document.title)}-${new Date().toISOString().slice(0, 10)}.json`;
         const saved = await saveFile(blob, name);
-        if (saved) { lsSet(BACKUP_KEY, new Date().toISOString()); st.textContent = `fatto ✓ ${texts} dati + ${files} file (${mb(blob.size)} MB). conservalo in un posto sicuro.`; }
+        if (saved) { lsSet(BACKUP_KEY, new Date().toISOString()); st.textContent = `fatto ✓ ${texts} dati + ${files} file (${mb(blob.size)} MB). conservalo in un posto sicuro. salvati: ${keys.map((k) => k.replace(/_v\d+$/, "")).join(", ") || "niente"}`; }
         else st.textContent = "salvataggio annullato.";
       } catch (e) { st.textContent = "non sono riuscita a fare il backup (file troppo grande o memoria piena)."; }
       busy = false; exp.disabled = false;
