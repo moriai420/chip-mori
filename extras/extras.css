@@ -6,9 +6,37 @@ html[data-ss-calm="1"] *, html[data-ss-calm="1"] *::before, html[data-ss-calm="1
 }
 html[data-ss-calm="1"] .fx-heart { display: none !important; }
 
-/* ---------- testo grande ---------- */
-html[data-ss-big="1"] .device-shell:not(.lock-card) { zoom: 1.15; }
-html[data-ss-big="1"] .rm-win, html[data-ss-big="1"] .ss-lock-card { zoom: 1.12; }
+/* ---------- dimensione del testo: piccolo / normale / grande ---------- */
+html[data-ss-size="piccolo"] .device-shell:not(.lock-card) { zoom: .88; }
+html[data-ss-size="piccolo"] .rm-win, html[data-ss-size="piccolo"] .ss-lock-card { zoom: .92; }
+html[data-ss-size="grande"] .device-shell:not(.lock-card) { zoom: 1.15; }
+html[data-ss-size="grande"] .rm-win, html[data-ss-size="grande"] .ss-lock-card { zoom: 1.12; }
+
+/* ---------- tocchi puliti: niente pezzi di colore rimasti sui bottoni ---------- */
+.retro-btn, .rm-btn, .rm-close, .rm-dot, .tab-btn, .plus-btn, .ss-key, .ss-ok, .style-card, .site-card, .memory-card, .track-item, #styleFab {
+  -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none;
+  -webkit-backface-visibility: hidden; backface-visibility: hidden;
+}
+html .plus-btn { transition: transform .2s ease; }
+@media (hover: none) {
+  /* sul touch lo :active nativo puo' restare "appiccicato": lo spegniamo, l'effetto lo da .ss-press (extras.js) */
+  html .retro-btn:active { transform: none; box-shadow: inset 1px 1px 0 #fff, 2px 2px 0 var(--border-dark); }
+  html .rm-btn:active, html .rm-close:active { transform: none; box-shadow: inset 1px 1px 0 #fff, 2px 2px 0 var(--rm-border); }
+  html .plus-btn:not(.open):active { transform: none; }
+  html .plus-btn.open:active { transform: rotate(45deg); }
+  html .memory-card:active { transform: none; box-shadow: 3px 3px 0 var(--border-dark); }
+  html .site-card:active { transform: none; }
+  html .ss-key:active { transform: none; box-shadow: inset 1px 1px 0 #fff, 2px 2px 0 var(--border-dark, #2c2f36); }
+  html[data-ss-theme="notte"] .retro-btn:active { box-shadow: inset 1px 1px 0 #50476a, 2px 2px 0 var(--border-dark); }
+}
+/* effetto di pressione (valido ovunque, sempre rimosso quando il dito si alza) */
+html .retro-btn.ss-press { transform: translate(1px, 1px); box-shadow: inset 1px 1px 0 #aaa; }
+html[data-ss-theme="notte"] .retro-btn.ss-press { box-shadow: inset 1px 1px 0 #1a1624; }
+html .rm-btn.ss-press, html .rm-close.ss-press { transform: translate(1px, 1px); box-shadow: inset 1px 1px 0 #aaa; }
+html .plus-btn:not(.open).ss-press { transform: translate(1px, 1px); }
+html .memory-card.ss-press { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--border-dark); }
+html .site-card.ss-press { transform: translate(1px, 1px); }
+html .ss-key.ss-press { transform: translate(1px, 1px); box-shadow: none; }
 
 /* ---------- tema CONTRASTO (nero su bianco, bordi netti) ---------- */
 html[data-ss-theme="contrasto"] {

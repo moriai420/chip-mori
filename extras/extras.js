@@ -14,18 +14,26 @@
   /* ================= IMPOSTAZIONI ================= */
   const reduced = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const THEMES = ["classico", "notte", "contrasto"];
-  let S = Object.assign({ theme: "classico", big: false, calm: reduced, sound: true }, parse(lsGet(K_SET), {}));
+  const SIZES = ["piccolo", "normale", "grande"];
+  const saved = parse(lsGet(K_SET), {});
+  let S = Object.assign({ theme: "classico", size: "normale", calm: reduced, sound: true }, saved);
   if (!THEMES.includes(S.theme)) S.theme = "classico";
+  // vecchie impostazioni: "testo grande" (big) diventa size "grande"
+  if (!saved.size && saved.big) S.size = "grande";
+  if (!SIZES.includes(S.size)) S.size = "normale";
+  delete S.big;
   const root = document.documentElement;
   function apply() {
     root.dataset.ssTheme = S.theme;
-    root.dataset.ssBig = S.big ? "1" : "0";
+    root.dataset.ssSize = S.size;
+    root.dataset.ssBig = S.size === "grande" ? "1" : "0";
     root.dataset.ssCalm = S.calm ? "1" : "0";
     root.dataset.ssSound = S.sound ? "1" : "0";
   }
   apply();
   const settings = {
     themes: THEMES,
+    sizes: SIZES,
     get: () => Object.assign({}, S),
     set(k, v) { S[k] = v; lsSet(K_SET, JSON.stringify(S)); apply(); },
   };
@@ -42,6 +50,35 @@
       navigator.vibrate = (p) => (S.sound ? v(p) : false);
     }
   } catch {}
+
+
+  /* ================= TOCCHI PULITI =================
+     Su iPhone/iPad lo stato :active (e il focus) dei bottoni a volte "rimane appiccicato" e lascia
+     pezzi di colore sui bottoni toccati prima. Qui l'effetto di pressione e' gestito a mano con la
+     classe .ss-press, che viene sempre tolta quando il dito si alza, scorre o la pagina cambia. */
+  (function touchClean() {
+    const PRESS = ".retro-btn,.rm-btn,.rm-close,.rm-dot,.tab-btn,.plus-btn,.ss-key,.ss-ok,.style-card,.site-card,.memory-card,.track-item,#styleFab";
+    const on = new Set();
+    const clear = () => { on.forEach((e) => e.classList.remove("ss-press")); on.clear(); };
+    let t = 0;
+    document.addEventListener("pointerdown", (e) => {
+      clear(); clearTimeout(t);
+      const b = e.target && e.target.closest ? e.target.closest(PRESS) : null;
+      if (!b) return;
+      b.classList.add("ss-press"); on.add(b);
+      t = setTimeout(clear, 600);
+    }, { passive: true, capture: true });
+    ["pointerup", "pointercancel", "touchend", "touchcancel", "scroll", "dragstart", "contextmenu", "pagehide"].forEach((n) => {
+      window.addEventListener(n, () => setTimeout(clear, 50), { passive: true, capture: true });
+    });
+    document.addEventListener("visibilitychange", clear);
+    // dopo un tocco o un click col mouse il bottone perde il focus (con la tastiera no)
+    document.addEventListener("click", (e) => {
+      if (!e.detail) return;
+      const b = e.target && e.target.closest ? e.target.closest("button") : null;
+      if (b) requestAnimationFrame(() => { try { if (document.activeElement === b) b.blur(); } catch {} clear(); });
+    }, true);
+  })();
 
   /* ================= PIN DIARIO ================= */
   const cyrb = (s) => {

@@ -21,9 +21,19 @@ window.SITE = {
   changelog: [
     {
       v: 6,
+      date: "10/12/2026",
+      items: [
+        "testo piccolo, normale o grande (impostazioni)",
+        "i bottoni non lasciano più macchie di colore quando li tocchi",
+        "backup completo: salva anche la wishlist Style e i siti, e ti dice cosa ha salvato",
+        "read-me riscritto con le info aggiornate"
+      ]
+    },
+    {
+      v: 5,
       date: "09/12/2026",
       items: [
-        "backup completo: ora salva anche brani, gallerie, todo, siti e wishlist of style",
+        "backup completo: ora salva anche brani, gallerie, todo, buoni, bucket list e il resto",
         "salvataggio offline: scarica tutte le foto e gli mp3"
       ]
     },
@@ -33,7 +43,8 @@ window.SITE = {
       items: [
         "PIN separato per il diario",
         "nuovi temi, testo grande, meno animazioni e suoni on/off",
-        "bottone 'scrivimi' su WhatsApp",
+        "bottone 'scrivimi' su WhatsApp / Telegram",
+        "salvataggio offline completo di foto e mp3",
         "link YouTube -> MP3 nella sezione suonerie"
       ]
     }
@@ -43,6 +54,7 @@ window.SITE = {
   // Regola: ogni chiave di localStorage che inizia con uno di questi prefissi viene salvata.
   // Se aggiungi sezioni nuove, usa sempre il prefisso "mori_" per le chiavi e finiscono nel backup da sole.
   // (impostazioni e PIN del diario li aggiunge già readme.js)
+  // "moris_" = Style wishlist (la sua chiave e' moris_style_wishlist_v1, con una S in piu' rispetto a "mori_")
   storagePrefixes: ["mori_", "moris_", "nfc_", "francesca_sites_"],
   // database IndexedDB con le foto/mp3 aggiunti da te (deve combaciare con BLOB_DB_NAME in app_mori.js)
   dbNames: ["mori_blobs_v1"],
