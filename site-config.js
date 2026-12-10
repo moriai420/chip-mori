@@ -44,7 +44,7 @@ window.SITE = {
   // Regola: ogni chiave di localStorage che inizia con uno di questi prefissi viene salvata.
   // Se aggiungi sezioni nuove, usa sempre il prefisso "mori_" per le chiavi e finiscono nel backup da sole.
   // (impostazioni e PIN del diario li aggiunge già readme.js)
-  storagePrefixes: ["mori_", "nfc_", "francesca_sites_", "rm_last_backup_v1"],
+  storagePrefixes: ["mori_", "moris_", "nfc_", "francesca_sites_"],
   // database IndexedDB con le foto/mp3 aggiunti da te (deve combaciare con BLOB_DB_NAME in app_mori.js)
   dbNames: ["mori_blobs_v1"],
 

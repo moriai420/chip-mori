@@ -12,7 +12,10 @@
   const EXTRA_KEYS = ["rm_settings_v1", "rm_diary_pin_v1"];
   const DB_NAMES = SITE.dbNames || [];
   const DB_OK = /nfc|diar|foto|blob/i;
-  const mine = (k) => EXTRA_KEYS.includes(k) || PREFIXES.some((p) => k.startsWith(p));
+  // BACKUP TOTALE: salva TUTTE le chiavi del sito, tranne quelle tecniche qui sotto.
+  // Cosi' una sezione nuova (con qualsiasi nome di chiave) finisce nel backup senza toccare la config.
+  const SKIP = [/^g_state$/, /^_grecaptcha/, /^rm_seen/, /^firebase:/, /^loglevel/];
+  const mine = (k) => EXTRA_KEYS.includes(k) || PREFIXES.some((p) => k.startsWith(p)) || !SKIP.some((r) => r.test(k));
 
   const ua = navigator.userAgent || "";
   const isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -56,13 +59,13 @@
     const out = new Set(DB_NAMES);
     try {
       if (window.indexedDB && indexedDB.databases) {
-        for (const d of await indexedDB.databases()) if (d.name && (DB_NAMES.includes(d.name) || (!DB_NAMES.length && DB_OK.test(d.name)))) out.add(d.name);
+        for (const d of await indexedDB.databases()) if (d.name && true) out.add(d.name);
       }
     } catch {}
     if (!out.size) out.add("nfc_blobs_v1");
     return [...out];
   }
-  const okDb = (n) => DB_NAMES.includes(n) || (!DB_NAMES.length && DB_OK.test(n || ""));
+  const okDb = (n) => !!n;
 
   const toDataUrl = (blob) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(blob); });
 
