@@ -26,6 +26,7 @@ window.SITE = {
         "testo piccolo, normale o grande (impostazioni)",
         "i bottoni non lasciano più macchie di colore quando li tocchi",
         "backup completo: salva anche la wishlist Style e i siti, e ti dice cosa ha salvato",
+        "wishlist Style: foto quadrata che ritagli tu, scheda ordinata e bottone indietro sempre visibile",
         "read-me riscritto con le info aggiornate"
       ]
     },

@@ -525,7 +525,7 @@
           <textarea id="styleReasonInput" rows="2" class="retro-textarea" placeholder="Motivazione (perché lo vuoi / con cosa lo abbini)..."></textarea>
           <textarea id="styleDescInput" rows="2" class="retro-textarea" placeholder="Descrizione (colore, taglia, materiale, dettagli)..."></textarea>
 
-          <label class="helper-text" for="stylePhotoFileInput" style="margin:0;">foto capo (file dal dispositivo o URL):</label>
+          <label class="helper-text" for="stylePhotoFileInput" style="margin:0;">foto capo (file dal dispositivo: dopo SALVA la ritagli a quadrato; oppure URL):</label>
           <input type="file" id="stylePhotoFileInput" accept="image/*" class="retro-select" />
           <input type="text" id="stylePhotoUrlInput" class="retro-select" placeholder="Oppure URL/percorso foto..." />
 
@@ -676,6 +676,42 @@
     #stylePopup .style-card img{width:100%;max-height:180px;object-fit:cover;border-radius:4px}
     #stylePopup .style-card button{margin-top:8px}
     @media(max-width:600px){#styleFab{right:10px;bottom:calc(76px + env(safe-area-inset-bottom,0px))}}
+  
+    /* --- STYLE: schede, dettaglio con foto quadrata, ritaglio --- */
+    #stylePopup #box-style{display:block}
+    #stylePopup .style-card{display:flex;flex-direction:column;gap:6px;text-align:left;font-family:inherit;cursor:pointer}
+    #stylePopup .style-card-img{aspect-ratio:1/1;width:100%;border-radius:4px;overflow:hidden;background:#d9c8fb;display:grid;place-items:center;font:700 11px "Space Mono",monospace;color:#5d5580}
+    #stylePopup .style-card-img img{width:100%;height:100%;max-height:none;object-fit:cover;display:block;border-radius:0}
+    #stylePopup .style-card-name{font:700 12px "Space Mono",monospace;overflow-wrap:anywhere}
+    #stylePopup #styleDetailView[hidden]{display:none}
+    #stylePopup .style-detail-top{position:sticky;top:-10px;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-10px -10px 12px;padding:8px 10px;background:#eceee9;border-bottom:2px solid #3b2f63}
+    #stylePopup .style-back-btn,#stylePopup .style-del-btn,#stylePopup .style-crop-btn{font:700 11px "Space Mono",monospace;min-height:38px;padding:6px 10px;border:2px solid #3b2f63;border-radius:5px;cursor:pointer;color:#2a2147;background:#e2e5df;box-shadow:inset 1px 1px 0 #fff,2px 2px 0 #3b2f63}
+    #stylePopup .style-back-btn{background:#22b3a0;color:#fff}
+    #stylePopup .style-del-btn{color:#a02040}
+    #stylePopup .style-detail-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
+    #stylePopup .style-detail-info{min-width:0}
+    #stylePopup .style-detail-title{margin:0 0 10px;font:700 15px "Space Mono",monospace;color:#2a2147;overflow-wrap:anywhere}
+    #stylePopup .style-detail-row{margin-bottom:9px}
+    #stylePopup .style-label{display:block;font:700 10px "Space Mono",monospace;text-transform:uppercase;letter-spacing:.05em;color:#6e4fc4;margin-bottom:2px}
+    #stylePopup .style-val{font-size:13px;line-height:1.5;color:#2a2147;overflow-wrap:anywhere;white-space:pre-wrap}
+    /* la foto e' sempre un quadrato: sotto le info su telefono, a destra su iPad/schermi larghi */
+    #stylePopup .style-detail-photo{aspect-ratio:1/1;width:100%;max-width:260px;justify-self:center;border:2px solid #3b2f63;border-radius:6px;overflow:hidden;background:#d9c8fb;box-shadow:3px 3px 0 #3b2f63;display:grid;place-items:center;font:700 12px "Space Mono",monospace;color:#5d5580}
+    #stylePopup .style-detail-photo img{width:100%;height:100%;object-fit:cover;display:block}
+    @media(min-width:700px){
+      #stylePopup .style-popup-box{max-width:640px}
+      #stylePopup .style-detail-layout{grid-template-columns:minmax(0,1fr) 210px}
+      #stylePopup .style-detail-photo{max-width:210px;justify-self:end}
+    }
+    .ss-crop{position:fixed;inset:0;z-index:300;background:rgba(25,15,50,.82);display:flex;align-items:center;justify-content:center;padding:12px}
+    .ss-crop-box{width:100%;max-width:340px;background:#eceee9;border:2px solid #3b2f63;border-radius:8px;box-shadow:4px 4px 0 #000;overflow:hidden;font-family:"Space Mono",monospace;color:#2a2147}
+    .ss-crop-bar{padding:7px 10px;background:#3b2f63;color:#fff;font-weight:700;font-size:12px}
+    .ss-crop-hint{margin:8px 10px 0;font-size:11px}
+    .ss-crop-stage{padding:10px;display:grid;place-items:center}
+    .ss-crop-stage canvas{width:min(280px,100%);aspect-ratio:1/1;border:2px solid #3b2f63;border-radius:4px;background:#fff;touch-action:none;cursor:grab}
+    .ss-crop-zoom{display:block;width:calc(100% - 20px);margin:0 10px 8px}
+    .ss-crop-btns{display:flex;gap:8px;padding:0 10px 12px}
+    .ss-crop-btns button{flex:1;min-height:40px;font:700 12px "Space Mono",monospace;border:2px solid #3b2f63;border-radius:5px;background:#e2e5df;color:#2a2147;box-shadow:inset 1px 1px 0 #fff,2px 2px 0 #3b2f63;cursor:pointer}
+    .ss-crop-btns .ss-crop-ok{background:#22b3a0;color:#fff}
   </style>
   <button id="styleFab" type="button" aria-label="Apri Style Wishlist">✦ STYLE</button>
   <script>
@@ -727,6 +763,44 @@
         if (text !== undefined) el.textContent = text;
         return el;
       };
+      const resetScroll = () => { const sc = document.querySelector("#stylePopup .style-popup-scroll"); if (sc) sc.scrollTop = 0; };
+      const readFile = (f) => new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => res(""); r.readAsDataURL(f); });
+      // ritaglio a quadrato: trascini la foto, ingrandisci con lo slider, OK -> salva solo il quadrato (leggero)
+      const cropImage = (src) => new Promise((resolve) => {
+        const img = new Image();
+        img.onerror = () => { alert("Non riesco a leggere questa foto."); resolve(null); };
+        img.onload = () => {
+          const V = 280, OUT = 640;
+          const wrap = document.createElement("div"); wrap.className = "ss-crop";
+          wrap.innerHTML = '<div class="ss-crop-box"><div class="ss-crop-bar">✂ RITAGLIA LA FOTO</div><p class="ss-crop-hint">trascina la foto per spostarla, usa lo slider per ingrandire. resta solo il quadrato.</p><div class="ss-crop-stage"><canvas width="' + V + '" height="' + V + '"></canvas></div><input class="ss-crop-zoom" type="range" min="1" max="4" step="0.01" value="1" aria-label="ingrandisci"><div class="ss-crop-btns"><button type="button" class="ss-crop-no">ANNULLA</button><button type="button" class="ss-crop-ok">OK ✓</button></div></div>';
+          document.body.appendChild(wrap);
+          const cv = wrap.querySelector("canvas"), ctx = cv.getContext("2d"), zoom = wrap.querySelector(".ss-crop-zoom");
+          const w = img.naturalWidth, h = img.naturalHeight, base = V / Math.min(w, h);
+          let z = 1, ox = (V - w * base) / 2, oy = (V - h * base) / 2;
+          const clamp = () => { const s = base * z; ox = Math.min(0, Math.max(V - w * s, ox)); oy = Math.min(0, Math.max(V - h * s, oy)); };
+          const draw = () => { clamp(); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, V, V); ctx.drawImage(img, ox, oy, w * base * z, h * base * z); };
+          draw();
+          zoom.addEventListener("input", () => { const nz = parseFloat(zoom.value), k = nz / z, c = V / 2; ox = c - (c - ox) * k; oy = c - (c - oy) * k; z = nz; draw(); });
+          let drag = null;
+          cv.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY, ox, oy }; try { cv.setPointerCapture(e.pointerId); } catch (_) {} e.preventDefault(); });
+          cv.addEventListener("pointermove", (e) => { if (!drag) return; const f = V / cv.getBoundingClientRect().width; ox = drag.ox + (e.clientX - drag.x) * f; oy = drag.oy + (e.clientY - drag.y) * f; draw(); });
+          const end = () => { drag = null; };
+          cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
+          cv.addEventListener("wheel", (e) => { e.preventDefault(); zoom.value = Math.min(4, Math.max(1, z - e.deltaY * 0.002)); zoom.dispatchEvent(new Event("input")); }, { passive: false });
+          const done = (val) => { wrap.remove(); resolve(val); };
+          wrap.querySelector(".ss-crop-no").onclick = () => done(null);
+          wrap.querySelector(".ss-crop-ok").onclick = () => {
+            const out = document.createElement("canvas"); out.width = out.height = OUT;
+            const g = out.getContext("2d"), k = OUT / V;
+            g.fillStyle = "#fff"; g.fillRect(0, 0, OUT, OUT);
+            g.drawImage(img, ox * k, oy * k, w * base * z * k, h * base * z * k);
+            let q = 0.85, data = out.toDataURL("image/jpeg", q);
+            while (data.length > 150000 && q > 0.45) { q -= 0.1; data = out.toDataURL("image/jpeg", q); }
+            done(data);
+          };
+        };
+        img.src = src;
+      });
       const photoBox = (item, cls) => {
         const box = make("div", cls);
         if (item.photo) {
@@ -741,6 +815,7 @@
       const showGrid = () => {
         detail.hidden = true;
         gridView.hidden = false;
+        resetScroll();
       };
       const showDetail = (index) => {
         const item = items[index];
@@ -760,7 +835,18 @@
           try { save(); } catch (e) { items.splice(index, 0, item); alert("Impossibile salvare la modifica."); return; }
           render(); showGrid();
         };
-        actions.append(back, del);
+        actions.append(back);
+        if (typeof item.photo === "string" && item.photo.startsWith("data:")) {
+          const crop = make("button", "style-crop-btn", "✂ RITAGLIA"); crop.type = "button";
+          crop.onclick = async () => {
+            const out = await cropImage(item.photo); if (!out) return;
+            const old = item.photo; item.photo = out;
+            try { save(); } catch (e) { item.photo = old; alert("Impossibile salvare la modifica."); return; }
+            render(); showDetail(index);
+          };
+          actions.append(crop);
+        }
+        actions.append(del);
         const layout = make("div", "style-detail-layout");
         const info = make("div", "style-detail-info");
         info.append(make("h3", "style-detail-title", item.name || "senza nome"));
@@ -772,6 +858,7 @@
         });
         layout.append(info, photoBox(item, "style-detail-photo"));
         detail.append(actions, layout);
+        resetScroll();
       };
       const render = () => {
         if (!grid) return;
@@ -798,12 +885,14 @@
       if (!name) { if(msg) msg.textContent = "scrivi almeno il nome del capo!"; return; }
       let photo = fields.photo?.value.trim() || "";
       const file = fields.file?.files?.[0];
-      if (file) photo = await new Promise(resolve => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = () => resolve("");
-        reader.readAsDataURL(file);
-      });
+      if (file) {
+        const raw = await readFile(file);
+        if (raw) {
+          const out = await cropImage(raw);
+          if (!out) { if(msg) msg.textContent = "ritaglio annullato: premi di nuovo SALVA per ritagliare la foto."; return; }
+          photo = out;
+        }
+      }
       items.unshift({
         name, cost:fields.cost?.value.trim() || "", shop:fields.shop?.value.trim() || "",
         reason:fields.reason?.value.trim() || "", desc:fields.desc?.value.trim() || "", photo

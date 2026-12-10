@@ -323,7 +323,7 @@
     );
     if (has("styleFab")) {
       const at = P.findIndex((x) => x.id === "install");
-      P.splice(at, 0, { id: "style", t: "✦ STYLE", h: () => `<p>il bottone <b>✦ STYLE</b> apre la tua <b>wishlist</b>: i capi che vorresti.</p><ul><li>col <b>+</b> aggiungi un capo: nome, costo, negozio, perché lo vuoi, descrizione e una foto (dalla galleria o da un link).</li><li>tocca un capo per aprire la scheda completa. <b>ELIMINA</b> lo toglie dalla lista.</li><li>se una foto è troppo pesante il salvataggio può non riuscire: prova con una foto più piccola o con un link.</li></ul><p class="rm-note">anche la wishlist finisce nel 💾 backup.</p>` });
+      P.splice(at, 0, { id: "style", t: "✦ STYLE", h: () => `<p>il bottone <b>✦ STYLE</b> apre la tua <b>wishlist</b>: i capi che vorresti.</p><ul><li>col <b>+</b> aggiungi un capo: nome, costo, negozio, perché lo vuoi, descrizione e una foto.</li><li>la foto è sempre un <b>quadrato</b>: quando premi SALVA si apre il ritaglio, trascini la foto e ingrandisci con lo slider.</li><li>tocca un capo per aprire la scheda: la foto sta sotto le info (a destra su iPad). <b>✂ RITAGLIA</b> la rifà, <b>ELIMINA</b> toglie il capo, <b>← INDIETRO</b> torna alla lista.</li></ul><p class="rm-note">anche la wishlist finisce nel 💾 backup.</p>` });
     }
     if (SS) {
       P.push(
