@@ -17,13 +17,13 @@ window.SITE = {
   },
 
   // Alza "version" quando aggiorni: fa comparire il pallino "Novità"
-  version: 5,
+  version: 6,
   changelog: [
     {
-      v: 5,
+      v: 6,
       date: "09/12/2026",
       items: [
-        "backup completo: ora salva anche brani, gallerie, todo, buoni, bucket list e il resto",
+        "backup completo: ora salva anche brani, gallerie, todo, siti e wishlist of style",
         "salvataggio offline: scarica tutte le foto e gli mp3"
       ]
     },
@@ -33,8 +33,7 @@ window.SITE = {
       items: [
         "PIN separato per il diario",
         "nuovi temi, testo grande, meno animazioni e suoni on/off",
-        "bottone 'scrivimi' su WhatsApp / Telegram",
-        "salvataggio offline completo di foto e mp3",
+        "bottone 'scrivimi' su WhatsApp",
         "link YouTube -> MP3 nella sezione suonerie"
       ]
     }
