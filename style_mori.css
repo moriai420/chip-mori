@@ -89,7 +89,7 @@ body.is-locked .device-shell:not(.lock-card) {
   display: grid;
 }
 
-/* Sfondo leopardato Y2K */
+/* Sfondo leopardato Y2K — layer fisso così non zoomma al cambio scheda */
 body.leopard-bg {
   margin: 0;
   min-height: 100vh;
@@ -100,15 +100,25 @@ body.leopard-bg {
   line-height: 1.5;
   color: var(--ink);
   background-color: var(--bg-fallback);
-  background-image: url("assets/foto/sfondo.jpg");
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  background-attachment: fixed;
+  background-image: none;
   display: flex;
   justify-content: center;
   align-items: flex-start;
   transition: padding 0.25s ease;
+  position: relative;
+}
+
+body.leopard-bg::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background-color: var(--bg-fallback);
+  background-image: url("assets/foto/sfondo.jpg");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  pointer-events: none;
 }
 
 /* Quando la schermata giochi è allargata per il Tamagotchi */

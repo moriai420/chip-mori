@@ -1757,6 +1757,7 @@ renderDiaryEntries();
     { passive: true },
   );
 
+  // countdown compleanno: 27 aprile (mese 3 = aprile in JS)
   const letterBody = document.querySelector("#tab-letter .panel-body");
   if (letterBody) {
     const box = document.createElement("div");
@@ -1765,8 +1766,10 @@ renderDiaryEntries();
     const now = new Date();
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const targetYear =
-      now.getMonth() > 3 || (now.getMonth() === 3 && now.getDate() > 20) ? now.getFullYear() + 1 : now.getFullYear();
-    const targetDate = new Date(targetYear, 4, 27);
+      now.getMonth() > 3 || (now.getMonth() === 3 && now.getDate() > 27)
+        ? now.getFullYear() + 1
+        : now.getFullYear();
+    const targetDate = new Date(targetYear, 3, 27);
     const days = Math.round((targetDate - today) / 864e5);
 
     box.innerHTML =
