@@ -5,22 +5,53 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="robots" content="noindex, nofollow" />
-    <title>SOFT.SIGNAL // MORI'S</title>
+    <title id="docTitle">SOFT.SIGNAL // MORI'S</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500&family=Space+Mono:wght@400;700&display=swap"
       rel="stylesheet"
     />
-    <meta name="theme-color" content="#a98bec" />
+    <meta name="theme-color" id="themeColorMeta" content="#a98bec" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-title" content="MORI'S" />
-    <link rel="manifest" href="manifest_mori.json" />
+    <meta name="apple-mobile-web-app-title" id="appleAppTitle" content="MORI'S" />
+    <link rel="manifest" id="appManifestLink" href="manifest_mori.json" />
     <link rel="apple-touch-icon" href="assets/foto/icon-192.png" />
     <link rel="stylesheet" href="style_mori.css" />
     <link rel="stylesheet" href="readme/readme_mori.css?v=6" />
     <link rel="stylesheet" href="extras/extras.css?v=6" />
+  
+    <style id="ss-pref-style">
+      .modal.hidden { display: none !important; }
+      #prefModal.modal { z-index: 250 !important; }
+      #prefModal.modal:not(.hidden) { display: flex !important; align-items: center; justify-content: center; }
+      .modal { position: fixed; inset: 0; z-index: 220; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; padding: 12px; }
+      .modal .modal-card { width: 100%; background: var(--panel-bg, #eceee9); border: 2px solid var(--border-dark, #3b2f63); border-radius: 8px; box-shadow: 4px 4px 0 #000; overflow: hidden; }
+      .pet-gif-box {
+        position: fixed;
+        top: max(12px, env(safe-area-inset-top, 0px));
+        right: 12px;
+        bottom: auto;
+        z-index: 80;
+        width: 84px;
+        background: #eceee9;
+        border: 2px solid #3b2f63;
+        border-radius: 8px;
+        box-shadow: inset 1px 1px 0 #ffffff88, 3px 3px 0 #3b2f63;
+        padding: 4px;
+        user-select: none;
+        -webkit-user-select: none;
+        cursor: grab;
+      }
+      .pet-gif-box img { pointer-events: none; }
+      .pet-gif-box.pet-hidden { display: none !important; }
+      @media (max-width: 600px) {
+        .pet-gif-box { width: 72px; right: 10px; top: max(10px, env(safe-area-inset-top, 0px)); }
+      }
+      .arcade-switcher .retro-btn.active-sub { background: var(--pink) !important; color: #fff !important; }
+    </style>
+
   </head>
   <body class="leopard-bg">
     <div id="lockScreen" class="lock-overlay">
@@ -51,9 +82,12 @@
       <header class="top-bar">
         <div class="brand-block">
           <span class="status-led"></span>
-          <h1 class="main-title">SOFT.SIGNAL // MORI'S</h1>
+          <h1 class="main-title" id="siteBrandTitle">SOFT.SIGNAL // MORI'S</h1>
         </div>
-        <div class="lcd-pill" id="liveClock">00:00</div>
+        <div class="top-tools" style="display:flex;align-items:center;gap:6px">
+          <div class="lcd-pill" id="liveClock">00:00</div>
+          <button type="button" id="openPrefBtn" class="retro-btn small-btn" aria-label="Impostazioni" title="Impostazioni">⚙</button>
+        </div>
       </header>
 
       <!-- LCD Waveform / Signal Strip -->
@@ -625,7 +659,7 @@
                 class="retro-btn full-width rg-dl"
                 >♪ converti file
               </a>
-              <a href="https://snapany.com" target="_blank" rel="noopener noreferrer" class="retro-btn full-width rg-dl"
+              <a href="https://mp3cow.com/" target="_blank" rel="noopener noreferrer" class="retro-btn full-width rg-dl"
                 >♪ converti URL (yt) in mp3</a
               >
               <p id="ringStatus" class="helper-text rg-status" role="status"></p>
@@ -814,6 +848,70 @@
       </div>
     </div>
 
+    
+    <!-- PREFERENZE (rotellina) -->
+    <div id="prefModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Impostazioni" style="z-index:250">
+      <div class="modal-card" style="max-width:420px;max-height:90vh;overflow:auto">
+        <div class="window-header">
+          <span class="win-title">⚙ IMPOSTAZIONI</span>
+          <button type="button" id="closePrefModalBtn" class="retro-btn small-btn">✕</button>
+        </div>
+        <div class="panel-body" style="display:flex;flex-direction:column;gap:10px">
+          <div class="add-panel-title">stile &amp; nome</div>
+          <label class="helper-text" style="margin:0">nome (appare come NOME'S)
+            <input type="text" id="prefNameInput" class="retro-select" maxlength="24" placeholder="es. MORI" />
+          </label>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <label class="helper-text" style="margin:0">colore 1
+              <input type="color" id="prefColor1" value="#a98bec" style="width:100%;height:36px;border:2px solid var(--border-dark);border-radius:5px" />
+            </label>
+            <label class="helper-text" style="margin:0">colore 2
+              <input type="color" id="prefColor2" value="#22b3a0" style="width:100%;height:36px;border:2px solid var(--border-dark);border-radius:5px" />
+            </label>
+          </div>
+          <label class="helper-text" style="margin:0">sfondo
+            <select id="prefBgMode" class="retro-select">
+              <option value="image">immagine di default</option>
+              <option value="color">gradiente dei colori</option>
+              <option value="custom-image">immagine caricata</option>
+            </select>
+          </label>
+          <input type="file" id="prefBgFileInput" accept="image/*" class="retro-select" />
+          <label class="helper-text" style="margin:0;display:flex;align-items:center;gap:8px">
+            <input type="checkbox" id="prefShowPetGif" checked style="width:18px;height:18px;accent-color:var(--pink)" />
+            mostra GIF in basso a destra
+          </label>
+          <button type="button" id="saveStylePrefBtn" class="retro-btn green-accent full-width">SALVA STILE</button>
+
+          <hr class="box-sep" />
+          <div class="add-panel-title">PIN d'ingresso (sostituisce il codice fisso)</div>
+          <input type="password" id="curPinChangeInput" class="retro-select" inputmode="numeric" placeholder="PIN attuale (o codice d'ingresso)" autocomplete="off" />
+          <input type="password" id="newPinChangeInput" class="retro-select" inputmode="numeric" placeholder="nuovo PIN 4-6 cifre" autocomplete="off" />
+          <input type="password" id="confirmPinChangeInput" class="retro-select" inputmode="numeric" placeholder="ripeti nuovo PIN" autocomplete="off" />
+          <button type="button" id="changePinBtn" class="retro-btn pink-accent full-width">CAMBIA PIN</button>
+
+          <hr class="box-sep" />
+          <div class="add-panel-title">offline</div>
+          <p id="offlineStatusText" class="helper-text" style="margin:0">stato cache: —</p>
+          <button type="button" id="saveOfflineBtn" class="retro-btn full-width">⬇ SALVA OFFLINE</button>
+          <button type="button" id="clearOfflineBtn" class="retro-btn small-btn full-width">libera spazio offline</button>
+
+          <hr class="box-sep" />
+          <div class="add-panel-title">backup</div>
+          <button type="button" id="exportBackupBtn" class="retro-btn full-width">⬇ ESPORTA BACKUP</button>
+          <button type="button" id="importBackupBtn" class="retro-btn full-width">⬆ IMPORTA BACKUP</button>
+          <input type="file" id="importBackupFile" accept="application/json,.json" hidden />
+
+          <p id="prefMsg" class="form-msg" role="status"></p>
+        </div>
+      </div>
+    </div>
+
+    <div id="petGifBox" class="pet-gif-box" aria-hidden="true">
+      <img src="assets/foto/icona-sito.gif" alt="" style="width:100%;display:block;border-radius:4px" onerror="this.parentElement.style.display='none'" />
+    </div>
+
+    <script src="style-prefs.js?v=2"></script>
     <script src="https://accounts.google.com/gsi/client" async defer></script>
     <script src="config.js"></script>
     <script src="site-config.js?v=6"></script>
@@ -821,7 +919,7 @@
     <script src="readme/readme.js?v=6"></script>
     <script src="diario-foto.js"></script>
     <script src="app_mori.js"></script>
-    <script src="suonerie_mori.js"></script>
+<script src="suonerie_mori.js"></script>
     <!-- DAILY MEME: bottone incorporato (non dipende piu' da daily-meme/bottone.js). Serve la cartella daily-meme/ con daily-meme.html -->
     <script>
       (() => {
@@ -1217,7 +1315,7 @@
         color: #fff;
       }
     </style>
-    <button id="styleFab" type="button" aria-label="Apri Style Wishlist">✦ STYLE</button>
+<button id="styleFab" type="button" aria-label="Apri Style Wishlist">✦ STYLE</button>
     <script>
       (() => {
         const fab = document.getElementById("styleFab");

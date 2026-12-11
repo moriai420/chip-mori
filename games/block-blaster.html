@@ -7,11 +7,62 @@
 <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
 <style>
   * { box-sizing:border-box; }
-  html,body { margin:0; height:100%; background:#f4effd; font-family:"Space Mono",monospace; color:#2a2147; -webkit-user-select:none; user-select:none; touch-action:none; overflow:hidden; }
+  :root { --pink:#a98bec; --green:#22b3a0; --ink:#2a2147; --border:#3b2f63; --panel:#eceee9; }
+  html,body { margin:0; height:100%; background:var(--green); font-family:"Space Mono",monospace; color:var(--ink); -webkit-user-select:none; user-select:none; touch-action:none; overflow:hidden; }
   .wrap { height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; padding:8px; }
   .bar { width:min(100%,420px); display:flex; justify-content:space-between; font-size:12px; font-weight:700; }
-  canvas { width:min(100%,420px); max-height:calc(100% - 40px); aspect-ratio:360/560; background:#eceee9; border:3px solid #3b2f63; border-radius:8px; box-shadow:inset 0 0 0 2px #fff, 4px 4px 0 #3b2f63; touch-action:none; }
+  canvas { width:min(100%,420px); max-height:calc(100% - 40px); aspect-ratio:360/560; background:var(--panel); border:3px solid var(--border); border-radius:8px; box-shadow:inset 0 0 0 2px #fff, 4px 4px 0 var(--border); touch-action:none; }
 </style>
+
+<script>
+(function () {
+  window.SS_THEME = {
+    primary: "#a98bec",
+    secondary: "#22b3a0",
+    soft: "#d9c8fb",
+    ink: "#2a2147",
+    border: "#3b2f63",
+    panel: "#eceee9",
+    bgSoft: "#f4effd",
+  };
+  function softFrom(c) {
+    try {
+      const h = String(c).replace("#", "");
+      if (h.length !== 6) return "#d9c8fb";
+      const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+      const m = (x) => Math.round(x + (255 - x) * 0.55);
+      return "#" + [m(r), m(g), m(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+    } catch { return "#d9c8fb"; }
+  }
+  window.SS_APPLY_THEME = function (c1, c2) {
+    if (c1) window.SS_THEME.primary = c1;
+    if (c2) window.SS_THEME.secondary = c2;
+    window.SS_THEME.soft = softFrom(window.SS_THEME.primary);
+    const t = window.SS_THEME;
+    const root = document.documentElement.style;
+    root.setProperty("--pink", t.primary);
+    root.setProperty("--green", t.secondary);
+    root.setProperty("--rm-accent", t.primary);
+    root.setProperty("--lcd-bg", t.secondary);
+    root.setProperty("--ink", t.ink);
+    root.setProperty("--border-dark", t.border);
+    root.setProperty("--panel-bg", t.panel);
+    root.setProperty("--pink-soft", t.soft);
+    document.body.style.background = t.secondary;
+    if (typeof window.SS_ON_THEME === "function") window.SS_ON_THEME(t);
+  };
+  try {
+    const q = new URLSearchParams(location.search);
+    if (q.get("c1") || q.get("c2")) window.SS_APPLY_THEME(q.get("c1") || "#a98bec", q.get("c2") || "#22b3a0");
+  } catch {}
+  window.addEventListener("message", (e) => {
+    const d = e.data || {};
+    if (d.type === "soft-signal-theme") window.SS_APPLY_THEME(d.primary, d.secondary);
+  });
+  try { parent.postMessage({ type: "soft-signal-theme-request" }, "*"); } catch {}
+})();
+</script>
+
 </head>
 <body>
 <div class="wrap">
@@ -22,7 +73,13 @@
 const cv = document.getElementById("c"), g = cv.getContext("2d"), W = 360, H = 560;
 const HI_KEY = "extra_blockblaster_hi_mori"; let hi = +localStorage.getItem(HI_KEY) || 0;
 const $ = (i) => document.getElementById(i);
-const N = 8, CS = 40, GX = 20, GY = 60, COLS = ["#a98bec", "#d9c8fb", "#ffffff", "#7e5fc8", "#d9d9d9", "#c3a8f5"];
+const N = 8, CS = 40, GX = 20, GY = 60;
+function themeCols() {
+  const T = window.SS_THEME || { primary: "#a98bec", soft: "#d9c8fb", secondary: "#22b3a0" };
+  return [T.primary, T.soft, "#ffffff", T.secondary, "#d9d9d9", T.soft];
+}
+let COLS = themeCols();
+window.SS_ON_THEME = function () { COLS = themeCols(); };
 const SHAPES = [
   [[1]], [[1, 1]], [[1, 1, 1]], [[1, 1, 1, 1]], [[1, 1, 1, 1, 1]],
   [[1], [1]], [[1], [1], [1]], [[1], [1], [1], [1]],
@@ -84,27 +141,38 @@ function snapPos() {
   const ox = drag.x - w / 2, oy = drag.y - 70 - h / 2;
   return { ox, oy, gx: Math.round((ox - GX) / CS), gy: Math.round((oy - GY) / CS) };
 }
+function shade(hex, f) {
+  try {
+    const h = String(hex).replace("#", "");
+    const r = parseInt(h.slice(0, 2), 16), g0 = parseInt(h.slice(2, 4), 16), b0 = parseInt(h.slice(4, 6), 16);
+    const m = (x) => Math.max(0, Math.min(255, Math.round(x * f)));
+    return "#" + [m(r), m(g0), m(b0)].map((x) => x.toString(16).padStart(2, "0")).join("");
+  } catch { return hex; }
+}
 function draw() {
-  g.fillStyle = "#eceee9"; g.fillRect(0, 0, W, H);
-  g.fillStyle = "#22b3a0"; g.fillRect(GX - 4, GY - 4, N * CS + 8, N * CS + 8);
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { g.fillStyle = (x + y) % 2 ? "#1c9d8c" : "#1fa896"; g.fillRect(GX + x * CS, GY + y * CS, CS, CS); if (grid[y][x]) cell(GX + x * CS, GY + y * CS, grid[y][x]); }
-  // anteprima posizione
+  const T = window.SS_THEME || { primary: "#a98bec", secondary: "#22b3a0", soft: "#d9c8fb", ink: "#2a2147", border: "#3b2f63", panel: "#eceee9" };
+  g.fillStyle = T.panel; g.fillRect(0, 0, W, H);
+  g.fillStyle = T.secondary; g.fillRect(GX - 4, GY - 4, N * CS + 8, N * CS + 8);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    g.fillStyle = (x + y) % 2 ? shade(T.secondary, 0.82) : shade(T.secondary, 0.92);
+    g.fillRect(GX + x * CS, GY + y * CS, CS, CS);
+    if (grid[y][x]) cell(GX + x * CS, GY + y * CS, grid[y][x]);
+  }
   if (drag) { const { gx, gy } = snapPos(), p = tray[drag.i]; if (canPlace(p.s, gx, gy)) drawPiece(p, GX + gx * CS, GY + gy * CS, CS, 0.4); }
   flash.forEach((f) => { g.fillStyle = `rgba(255,255,255,${f.t * 2.5})`; g.fillRect(GX + f.x * CS, GY + f.y * CS, CS, CS); });
   parts.forEach((p) => { g.globalAlpha = Math.max(0, p.l * 2.2); g.fillStyle = p.c; g.fillRect(p.x, p.y, 4, 4); }); g.globalAlpha = 1;
-  // vassoio
   tray && tray.forEach((p, i) => {
-    const sl = slot(i); g.fillStyle = "#dfe2db"; g.fillRect(sl.x, sl.y, sl.w, sl.h); g.strokeStyle = "#3b2f63"; g.lineWidth = 2; g.strokeRect(sl.x, sl.y, sl.w, sl.h);
+    const sl = slot(i); g.fillStyle = "#dfe2db"; g.fillRect(sl.x, sl.y, sl.w, sl.h); g.strokeStyle = T.border; g.lineWidth = 2; g.strokeRect(sl.x, sl.y, sl.w, sl.h);
     if (p.used || (drag && drag.i === i)) return;
     const s = CS * trayScale, w = p.s[0].length * s, h = p.s.length * s;
     drawPiece(p, sl.x + (sl.w - w) / 2, sl.y + (sl.h - h) / 2, s, fitsAnywhere(p.s) ? 1 : 0.35);
   });
   if (drag) { const { ox, oy } = snapPos(); drawPiece(tray[drag.i], ox, oy, CS, 0.95); }
-  g.textAlign = "center"; g.font = "bold 14px 'Space Mono',monospace"; g.fillStyle = "#a98bec"; g.fillText("BLOCK BLASTER", W / 2, 30);
-  if (msgT > 0) { g.font = "bold 22px 'Space Mono',monospace"; g.fillStyle = "#d9c8fb"; g.strokeStyle = "#2a2147"; g.lineWidth = 4; g.strokeText(msg, W / 2, 230); g.fillText(msg, W / 2, 230); }
+  g.textAlign = "center"; g.font = "bold 14px 'Space Mono',monospace"; g.fillStyle = T.primary; g.fillText("BLOCK BLASTER", W / 2, 30);
+  if (msgT > 0) { g.font = "bold 22px 'Space Mono',monospace"; g.fillStyle = T.soft; g.strokeStyle = T.ink; g.lineWidth = 4; g.strokeText(msg, W / 2, 230); g.fillText(msg, W / 2, 230); }
   if (state === "title" || state === "over") {
     g.fillStyle = "rgba(0,0,0,.62)"; g.fillRect(GX - 4, 170, N * CS + 8, 130);
-    g.fillStyle = "#a98bec"; g.font = "bold 24px 'Space Mono',monospace"; g.fillText(state === "title" ? "BLOCK BLASTER" : "GAME OVER", W / 2, 215);
+    g.fillStyle = T.primary; g.font = "bold 24px 'Space Mono',monospace"; g.fillText(state === "title" ? "BLOCK BLASTER" : "GAME OVER", W / 2, 215);
     g.fillStyle = "#ffffff"; g.font = "bold 11px 'Space Mono',monospace";
     g.fillText(state === "title" ? "trascina i blocchi sulla griglia" : "punti " + score, W / 2, 245); g.fillText(state === "title" ? "completa righe e colonne!" : "tocca per ripartire", W / 2, 265);
     g.fillText("tocca per " + (state === "title" ? "iniziare" : "riprovare"), W / 2, 285);

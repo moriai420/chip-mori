@@ -56,7 +56,7 @@ window.SITE = {
   // Se aggiungi sezioni nuove, usa sempre il prefisso "mori_" per le chiavi e finiscono nel backup da sole.
   // (impostazioni e PIN del diario li aggiunge già readme.js)
   // "moris_" = Style wishlist (la sua chiave e' moris_style_wishlist_v1, con una S in piu' rispetto a "mori_")
-  storagePrefixes: ["mori_", "moris_", "nfc_", "francesca_sites_"],
+  storagePrefixes: ["mori_", "moris_", "nfc_", "francesca_sites_", "soft_signal_"],
   // database IndexedDB con le foto/mp3 aggiunti da te (deve combaciare con BLOB_DB_NAME in app_mori.js)
   dbNames: ["mori_blobs_v1"],
 
@@ -139,6 +139,14 @@ window.SITE = {
     "assets/foto/mare3.jpg",
     "assets/foto/mare4.jpg",
     "assets/foto/mare5.jpg",
-    "assets/foto/sfondo.jpg"
+    "assets/foto/sfondo.jpg",
+    "tamagochi/pou_mori.html",
+    "tamagochi/pou_mori.css",
+    "tamagochi/pou_mori.js",
+    "games/index.html",
+    "games/galaga.html",
+    "games/peggle.html",
+    "games/block-blaster.html",
+    "style-prefs.js"
   ]
 };

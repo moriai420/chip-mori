@@ -264,24 +264,16 @@
     go.addEventListener("click", async () => {
       go.disabled = true; st.className = "rm-status"; st.textContent = "scarico...";
       try {
-        const files = (window.SITE && window.SITE.offlineAssets) || [];
-        const cache = await caches.open("ss-manuale");
-        const missing = [];
-        for (let i = 0; i < files.length; i++) {
-          st.textContent = `scarico... ${i + 1}/${files.length}: ${files[i]}`;
-          const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 30000);
-          try {
-            const res = await fetch(files[i], { cache: "reload", signal: stop.signal });
-            if (res.status !== 200) throw new Error(res.status);
-            await cache.put(files[i], res);
-          } catch { missing.push(files[i]); }
-          clearTimeout(timer);
-        }
-        st.textContent = missing.length ? "non salvati: " + missing.join(", ") : `salvati ${files.length} file ✓`;
+        await SS.offline.save((done, total) => {
+          st.textContent = `scarico... ${Math.round(done / Math.max(1, total) * 100)}% (${done}/${total})`;
+        });
+        await paint();
+        st.className = "rm-status rm-ok";
+        st.textContent = (st.textContent || "") + " ✓";
       } catch { st.className = "rm-status rm-err"; st.textContent = "non sono riuscita a salvare. riprova con il sito aperto online."; }
       go.disabled = false;
     });
-    clr.addEventListener("click", async () => { await caches.delete("ss-manuale"); await SS.offline.clear(); paint(); });
+    clr.addEventListener("click", async () => { await SS.offline.clear(); await paint(); });
     box.append(go, clr, st); root.append(box); paint();
   }
 

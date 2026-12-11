@@ -1,7 +1,7 @@
 /* sw_mori.js — fa funzionare il sito offline. Va nella stessa cartella di index.html.
    Se aggiungi canzoni o foto nelle cartelle, scrivile in site-config.js (offlineAssets)
    e cambia il numero qui sotto (v2 -> v3). */
-const CACHE = "mori-offline-v2";
+const CACHE = "mori-offline-v3";
 
 self.window = self; // site-config.js scrive in window.SITE
 try {
@@ -27,6 +27,7 @@ const FILES = [
     "readme/readme.js",
     "diario-foto.js",
     "app_mori.js",
+    "style-prefs.js",
     "suonerie_mori.js",
     "meme/daily-meme.html",
     ...((self.SITE && self.SITE.offlineAssets) || []),

@@ -2,6 +2,24 @@ const STORAGE_KEY = "y2k_pou_pet_mori_v2";
 const canvas = document.getElementById("pouCanvas");
 const ctx = canvas.getContext("2d");
 
+function T() {
+  return window.SS_THEME || {
+    primary: "#a98bec",
+    secondary: "#22b3a0",
+    soft: "#d9c8fb",
+    ink: "#2a2147",
+    border: "#3b2f63",
+  };
+}
+function shade(hex, f) {
+  try {
+    const h = String(hex).replace("#", "");
+    const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+    const m = (x) => Math.max(0, Math.min(255, Math.round(x * f)));
+    return "#" + [m(r), m(g), m(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+  } catch { return hex; }
+}
+
 const barHunger = document.getElementById("barHunger");
 const barFun = document.getElementById("barFun");
 const barEnergy = document.getElementById("barEnergy");
@@ -265,7 +283,7 @@ function drawPouBody(cx, cy, mood, scale = 0.72) {
   ctx.fill();
 
   ctx.lineWidth = 3.5;
-  ctx.strokeStyle = "#2a2147";
+  ctx.strokeStyle = T().ink;
   ctx.stroke();
 
   if (!miniActive && pet.clean < 35) {
@@ -276,7 +294,17 @@ function drawPouBody(cx, cy, mood, scale = 0.72) {
     ctx.fill();
   }
 
-  ctx.fillStyle = "rgba(169,139,236, 0.45)";
+  {
+    const th = T();
+    // blush from primary
+    try {
+      const h = String(th.primary).replace("#", "");
+      const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+      ctx.fillStyle = `rgba(${r},${g},${b},0.45)`;
+    } catch {
+      ctx.fillStyle = "rgba(169,139,236, 0.45)";
+    }
+  }
   ctx.beginPath();
   ctx.ellipse(-30, 6, 9, 5, 0, 0, Math.PI * 2);
   ctx.ellipse(30, 6, 9, 5, 0, 0, Math.PI * 2);
@@ -284,7 +312,7 @@ function drawPouBody(cx, cy, mood, scale = 0.72) {
 
   const blinking = Math.sin(animTime * 0.7) > 0.97 && mood !== "sleep";
   if (mood === "sleep" || blinking) {
-    ctx.strokeStyle = "#2a2147";
+    ctx.strokeStyle = T().ink;
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(-28, -8);
@@ -298,11 +326,11 @@ function drawPouBody(cx, cy, mood, scale = 0.72) {
       ctx.beginPath();
       ctx.arc(ex, -10, 12, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = "#2a2147";
+      ctx.strokeStyle = T().ink;
       ctx.lineWidth = 2;
       ctx.stroke();
 
-      ctx.fillStyle = "#2a2147";
+      ctx.fillStyle = T().ink;
       ctx.beginPath();
       ctx.arc(ex, -9, 6.5, 0, Math.PI * 2);
       ctx.fill();
@@ -314,7 +342,7 @@ function drawPouBody(cx, cy, mood, scale = 0.72) {
     });
   }
 
-  ctx.strokeStyle = "#2a2147";
+  ctx.strokeStyle = T().ink;
   ctx.lineWidth = 3;
   ctx.beginPath();
   if (mood === "happy") {
@@ -338,9 +366,9 @@ function drawLoop() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
   if (miniActive) {
-    ctx.fillStyle = "#188c7d";
+    ctx.fillStyle = shade(T().secondary, 0.75);
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = "#22b3a0";
+    ctx.fillStyle = T().secondary;
     ctx.fillRect(0, 196, canvas.width, 34);
 
     if (Math.random() < 0.045) {
@@ -374,10 +402,10 @@ function drawLoop() {
     return;
   }
 
-  ctx.fillStyle = pet.sleeping ? "#0f6b5e" : "#1a9585";
+  ctx.fillStyle = pet.sleeping ? shade(T().secondary, 0.55) : shade(T().secondary, 0.78);
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  ctx.fillStyle = pet.sleeping ? "#137a6b" : "#35c9b6";
+  ctx.fillStyle = pet.sleeping ? shade(T().secondary, 0.65) : shade(T().secondary, 1.05);
   ctx.fillRect(0, 182, canvas.width, 48);
 
   drawPouBody(150, 130, currentMood(), 0.96);
@@ -391,7 +419,7 @@ function drawLoop() {
 
   bubbles.forEach((b, idx) => {
     b.y += b.vy;
-    ctx.strokeStyle = "#d9c8fb";
+    ctx.strokeStyle = T().soft;
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
