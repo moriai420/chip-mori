@@ -381,15 +381,18 @@
   }
   const goTo = (id) => { const i = PAGES.findIndex((p) => p.id === id); if (i >= 0) show(i); };
 
+  // mentre il read-me è aperto, nasconde i tasti DAILY MEME e STYLE
+  document.head.append(el("style", "", "body.rm-open #dmFab,body.rm-open #styleFab,body.rm-open #dailyMemeBtn{display:none!important}"));
+
   function open(id) {
     PAGES = buildPages();
     dots.innerHTML = "";
     PAGES.forEach((_, i) => { const d = el("button", "rm-dot"); d.type = "button"; d.setAttribute("aria-label", "Pagina " + (i + 1)); d.addEventListener("click", () => show(i)); dots.append(d); });
-    overlay.hidden = false;
+    overlay.hidden = false; document.body.classList.add("rm-open");
     if (id) goTo(id); else show(0);
     closeBtn.focus();
   }
-  function close() { overlay.hidden = true; icon.focus(); paintBadge(); }
+  function close() { overlay.hidden = true; document.body.classList.remove("rm-open"); icon.focus(); paintBadge(); }
 
   icon.addEventListener("click", () => open());
   setBtn.addEventListener("click", () => goTo("settings"));

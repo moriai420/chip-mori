@@ -7,8 +7,8 @@ const TRACKS = [
     title: "dance to this",
     artist: "troye sivan ft. ariana grande",
     src: "assets/audio/canzone1.mp3",
-    cover: "assets/foto/cover1.jpg"
-  }
+    cover: "assets/foto/cover1.jpg",
+  },
 ];
 
 const MEMORIES = [
@@ -22,19 +22,33 @@ const MEMORIES = [
       "assets/foto/mare2.jpg",
       "assets/foto/mare3.jpg",
       "assets/foto/mare4.jpg",
-      "assets/foto/mare5.jpg"
+      "assets/foto/mare5.jpg",
     ],
     description: "",
-    trackId: "song-1"
-  }
+    trackId: "song-1",
+  },
 ];
 
 // ==========================================
 // 1b. HELPER CONDIVISI (storage, IndexedDB, pannelli "+")
 // ==========================================
 const byId = (id) => document.getElementById(id);
-const lsGet = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } };
-const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
+const lsGet = (k, d) => {
+  try {
+    const v = JSON.parse(localStorage.getItem(k));
+    return v ?? d;
+  } catch {
+    return d;
+  }
+};
+const lsSet = (k, v) => {
+  try {
+    localStorage.setItem(k, JSON.stringify(v));
+    return true;
+  } catch {
+    return false;
+  }
+};
 const uid = (p) => `${p}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 const BLOB_DB_NAME = "mori_blobs_v1";
@@ -51,17 +65,21 @@ const blobDB = (() => {
     });
     return dbPromise;
   };
-  const run = (mode, fn) => open().then((db) => new Promise((resolve, reject) => {
-    const t = db.transaction("blobs", mode);
-    const rq = fn(t.objectStore("blobs"));
-    t.oncomplete = () => resolve(rq ? rq.result : undefined);
-    t.onerror = () => reject(t.error);
-    t.onabort = () => reject(t.error);
-  }));
+  const run = (mode, fn) =>
+    open().then(
+      (db) =>
+        new Promise((resolve, reject) => {
+          const t = db.transaction("blobs", mode);
+          const rq = fn(t.objectStore("blobs"));
+          t.oncomplete = () => resolve(rq ? rq.result : undefined);
+          t.onerror = () => reject(t.error);
+          t.onabort = () => reject(t.error);
+        }),
+    );
   return {
     put: (key, blob) => run("readwrite", (s) => s.put(blob, key)),
     get: (key) => run("readonly", (s) => s.get(key)),
-    del: (key) => run("readwrite", (s) => s.delete(key))
+    del: (key) => run("readwrite", (s) => s.delete(key)),
   };
 })();
 
@@ -84,14 +102,21 @@ async function resolveRef(ref) {
 async function dropRef(ref) {
   if (typeof ref !== "string" || !ref.startsWith("idb:")) return;
   const url = refUrlCache.get(ref);
-  if (url) { URL.revokeObjectURL(url); refUrlCache.delete(ref); }
-  try { await blobDB.del(ref.slice(4)); } catch {}
+  if (url) {
+    URL.revokeObjectURL(url);
+    refUrlCache.delete(ref);
+  }
+  try {
+    await blobDB.del(ref.slice(4));
+  } catch {}
 }
 
 async function storeBlob(prefix, blob) {
   const key = uid(prefix);
   await blobDB.put(key, blob);
-  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch {}
+  try {
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+  } catch {}
   return `idb:${key}`;
 }
 
@@ -104,7 +129,10 @@ function fileToImageBlob(file, maxSide = 1600, quality = 0.85) {
     const url = URL.createObjectURL(file);
     img.onload = () => {
       const ratio = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
-      if (ratio === 1 && file.size < 900000) { URL.revokeObjectURL(url); return resolve(file); }
+      if (ratio === 1 && file.size < 900000) {
+        URL.revokeObjectURL(url);
+        return resolve(file);
+      }
       const c = document.createElement("canvas");
       c.width = Math.max(1, Math.round(img.naturalWidth * ratio));
       c.height = Math.max(1, Math.round(img.naturalHeight * ratio));
@@ -112,7 +140,10 @@ function fileToImageBlob(file, maxSide = 1600, quality = 0.85) {
       URL.revokeObjectURL(url);
       c.toBlob((b) => resolve(b || file), "image/jpeg", quality);
     };
-    img.onerror = () => { URL.revokeObjectURL(url); resolve(file); };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      resolve(file);
+    };
     img.src = url;
   });
 }
@@ -122,11 +153,17 @@ function flash(el, msg, ms = 3000) {
   if (!el) return;
   el.textContent = msg;
   clearTimeout(flashTimers.get(el));
-  flashTimers.set(el, setTimeout(() => { el.textContent = ""; }, ms));
+  flashTimers.set(
+    el,
+    setTimeout(() => {
+      el.textContent = "";
+    }, ms),
+  );
 }
 
 function setupPlus(btnId, panelId, onOpen) {
-  const btn = byId(btnId), panel = byId(panelId);
+  const btn = byId(btnId),
+    panel = byId(panelId);
   const api = { open() {}, close() {}, toggle() {} };
   if (!btn || !panel) return api;
   const set = (open) => {
@@ -184,7 +221,9 @@ function tryUnlock() {
   if (val === SECRET_CODE) {
     clearTimeout(bakaTimer);
     if (bakaFlash) bakaFlash.classList.remove("show");
-    try { sessionStorage.setItem(UNLOCK_KEY, "1"); } catch {}
+    try {
+      sessionStorage.setItem(UNLOCK_KEY, "1");
+    } catch {}
     applyUnlockedState();
   } else {
     secretCodeInput.value = "";
@@ -227,10 +266,7 @@ function syncArcadeLayout() {
   const arcadePanel = document.getElementById("tab-arcade");
   const tamaBox = document.getElementById("game-tama");
   const isTamaOpen = Boolean(
-    arcadePanel &&
-    arcadePanel.classList.contains("active") &&
-    tamaBox &&
-    tamaBox.classList.contains("active-game")
+    arcadePanel && arcadePanel.classList.contains("active") && tamaBox && tamaBox.classList.contains("active-game"),
   );
   document.body.classList.toggle("arcade-expanded", isTamaOpen);
 }
@@ -339,7 +375,10 @@ function renderTrackList() {
       del.className = "delete-note-btn";
       del.textContent = "✕";
       del.setAttribute("aria-label", "elimina brano");
-      del.addEventListener("click", (e) => { e.stopPropagation(); deleteCustomTrack(idx); });
+      del.addEventListener("click", (e) => {
+        e.stopPropagation();
+        deleteCustomTrack(idx);
+      });
       meta.appendChild(del);
     }
     li.append(name, meta);
@@ -356,9 +395,7 @@ function updateMediaSession(track) {
     navigator.mediaSession.metadata = new MediaMetadata({
       title: track.title,
       artist: track.artist,
-      artwork: [
-        { src: track.cover, sizes: "512x512", type: getMimeTypeForCover(track.cover) }
-      ]
+      artwork: [{ src: track.cover, sizes: "512x512", type: getMimeTypeForCover(track.cover) }],
     });
 
     navigator.mediaSession.setActionHandler("play", () => audio.play().catch(() => {}));
@@ -455,7 +492,7 @@ loadTrack(0, false);
 const TRACKS_KEY = "mori_tracks_v2";
 const COVER_OVER_KEY = "mori_cover_over_v1";
 
-const trackPanel = setupPlus("trackPlusBtn", "trackAddPanel");
+setupPlus("trackPlusBtn", "trackAddPanel");
 const newTrackFileInput = byId("newTrackFileInput");
 const newTrackTitleInput = byId("newTrackTitleInput");
 const newTrackArtistInput = byId("newTrackArtistInput");
@@ -492,7 +529,7 @@ async function loadCustomTracks() {
       cover: await resolveRef(m.cover),
       custom: true,
       audioRef: m.audio,
-      coverRef: m.cover || ""
+      coverRef: m.cover || "",
     });
   }
   for (const t of TRACKS) {
@@ -509,7 +546,11 @@ async function loadCustomTracks() {
 
 function saveCustomTrackMetas() {
   const metas = TRACKS.filter((t) => t.custom).map((t) => ({
-    id: t.id, title: t.title, artist: t.artist, audio: t.audioRef, cover: t.coverRef || ""
+    id: t.id,
+    title: t.title,
+    artist: t.artist,
+    audio: t.audioRef,
+    cover: t.coverRef || "",
   }));
   return lsSet(TRACKS_KEY, metas);
 }
@@ -540,12 +581,19 @@ if (addTrackBtn) {
         cover: await resolveRef(coverRef),
         custom: true,
         audioRef,
-        coverRef
+        coverRef,
       };
       TRACKS.push(track);
       if (!saveCustomTrackMetas()) throw new Error("spazio pieno");
-      [newTrackFileInput, newTrackTitleInput, newTrackArtistInput, newTrackCoverFileInput, newTrackCoverUrlInput]
-        .forEach((el) => { el.value = ""; });
+      [
+        newTrackFileInput,
+        newTrackTitleInput,
+        newTrackArtistInput,
+        newTrackCoverFileInput,
+        newTrackCoverUrlInput,
+      ].forEach((el) => {
+        el.value = "";
+      });
       renderTrackList();
       refreshTrackSelects();
       flash(trackMsg, `"${track.title}" aggiunta alla playlist ♥`);
@@ -635,16 +683,18 @@ function galState() {
   const s = lsGet(GAL_KEY, null);
   return {
     custom: Array.isArray(s && s.custom) ? s.custom : [],
-    over: (s && s.over && typeof s.over === "object") ? s.over : {},
-    del: Array.isArray(s && s.del) ? s.del : []
+    over: s && s.over && typeof s.over === "object" ? s.over : {},
+    del: Array.isArray(s && s.del) ? s.del : [],
   };
 }
 
 function galList() {
   const st = galState();
-  const defaults = MEMORIES
-    .filter((m) => !st.del.includes(m.id))
-    .map((m) => ({ ...m, ...(st.over[m.id] || {}), isDefault: true }));
+  const defaults = MEMORIES.filter((m) => !st.del.includes(m.id)).map((m) => ({
+    ...m,
+    ...(st.over[m.id] || {}),
+    isDefault: true,
+  }));
   const custom = st.custom.map((c) => ({ ...c, isDefault: false }));
   return defaults.concat(custom).map((g) => ({ ...g, photos: Array.isArray(g.photos) ? [...g.photos] : [] }));
 }
@@ -656,14 +706,15 @@ function saveGallery(g) {
     date: g.date,
     description: g.description,
     trackId: g.trackId || "",
-    photos: [...g.photos]
+    photos: [...g.photos],
   };
   if (g.isDefault) {
     st.over[g.id] = data;
   } else {
     const rec = { id: g.id, ...data };
     const i = st.custom.findIndex((c) => c.id === g.id);
-    if (i >= 0) st.custom[i] = rec; else st.custom.push(rec);
+    if (i >= 0) st.custom[i] = rec;
+    else st.custom.push(rec);
   }
   return lsSet(GAL_KEY, st);
 }
@@ -705,8 +756,13 @@ function renderMemoriesGrid() {
     card.className = "memory-card";
     const img = document.createElement("img");
     img.alt = g.title;
-    img.addEventListener("error", () => { img.style.visibility = "hidden"; });
-    resolveRef(g.photos[0] || g.thumb).then((u) => { if (u) img.src = u; else img.style.visibility = "hidden"; });
+    img.addEventListener("error", () => {
+      img.style.visibility = "hidden";
+    });
+    resolveRef(g.photos[0] || g.thumb).then((u) => {
+      if (u) img.src = u;
+      else img.style.visibility = "hidden";
+    });
     const title = document.createElement("div");
     title.className = "memory-card-title";
     title.textContent = g.title;
@@ -720,7 +776,10 @@ async function updateModalPhoto() {
   if (!activeMemory) return;
   const photos = activeMemory.photos;
   if (photos.length === 0) {
-    if (modalPhoto) { modalPhoto.removeAttribute("src"); modalPhoto.alt = "nessuna foto"; }
+    if (modalPhoto) {
+      modalPhoto.removeAttribute("src");
+      modalPhoto.alt = "nessuna foto";
+    }
     if (photoCounter) photoCounter.textContent = "0 / 0";
     return;
   }
@@ -729,7 +788,10 @@ async function updateModalPhoto() {
   const token = ++photoToken;
   const url = await resolveRef(photos[activePhotoIdx]);
   if (token !== photoToken) return;
-  if (modalPhoto) { modalPhoto.alt = "Foto galleria"; modalPhoto.src = url; }
+  if (modalPhoto) {
+    modalPhoto.alt = "Foto galleria";
+    modalPhoto.src = url;
+  }
 }
 
 function paintMemoryTexts() {
@@ -826,7 +888,11 @@ async function storePhotoFiles(files) {
   return refs;
 }
 
-const splitUrls = (s) => s.split(",").map((x) => x.trim()).filter(Boolean);
+const splitUrls = (s) =>
+  s
+    .split(",")
+    .map((x) => x.trim())
+    .filter(Boolean);
 
 if (byId("createGalleryBtn")) {
   byId("createGalleryBtn").addEventListener("click", async () => {
@@ -845,11 +911,18 @@ if (byId("createGalleryBtn")) {
         date: byId("newGalleryDateInput").value.trim(),
         description: byId("newGalleryDescInput").value.trim(),
         trackId: byId("newGalleryTrackSelect").value,
-        photos: urls.concat(stored)
+        photos: urls.concat(stored),
       };
       if (!saveGallery(g)) throw new Error("spazio pieno");
-      ["newGalleryTitleInput", "newGalleryDateInput", "newGalleryDescInput", "newGalleryPhotosFileInput", "newGalleryPhotoUrlInput"]
-        .forEach((id) => { byId(id).value = ""; });
+      [
+        "newGalleryTitleInput",
+        "newGalleryDateInput",
+        "newGalleryDescInput",
+        "newGalleryPhotosFileInput",
+        "newGalleryPhotoUrlInput",
+      ].forEach((id) => {
+        byId(id).value = "";
+      });
       byId("newGalleryTrackSelect").value = "";
       renderMemoriesGrid();
       galleryPanel.close();
@@ -867,7 +940,9 @@ if (byId("resetGalleriesBtn")) {
     const st = galState();
     st.custom.forEach((c) => c.photos.forEach(dropRef));
     Object.values(st.over).forEach((o) => (o.photos || []).forEach(dropRef));
-    try { localStorage.removeItem(GAL_KEY); } catch {}
+    try {
+      localStorage.removeItem(GAL_KEY);
+    } catch {}
     renderMemoriesGrid();
     galleryPanel.close();
   });
@@ -890,7 +965,7 @@ if (byId("saveGalleryEditsBtn")) {
         date: byId("editGalleryDateInput").value.trim(),
         description: byId("editGalleryDescInput").value.trim(),
         trackId: byId("editGalleryTrackSelect").value,
-        photos: activeMemory.photos.concat(urls, stored)
+        photos: activeMemory.photos.concat(urls, stored),
       };
       if (!saveGallery(next)) throw new Error("spazio pieno");
       activeMemory = next;
@@ -975,22 +1050,22 @@ const TILE = 20;
 const PAC_BEST_KEY = "mori_pacman_best_v1";
 
 const BASE_MAP = [
-  [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
-  [1,0,0,0,0,0,0,1,1,0,0,0,0,0,0,1],
-  [1,0,1,1,0,1,0,0,0,0,1,0,1,1,0,1],
-  [1,0,1,1,0,1,1,0,0,1,1,0,1,1,0,1],
-  [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
-  [1,0,1,0,1,1,0,1,1,0,1,1,0,1,0,1],
-  [1,0,0,0,0,0,0,4,4,0,0,0,0,0,0,1],
-  [1,1,1,0,1,0,3,3,3,3,0,1,0,1,1,1],
-  [1,1,1,0,1,0,3,3,3,3,0,1,0,1,1,1],
-  [1,0,0,0,0,0,0,1,1,0,0,0,0,0,0,1],
-  [1,0,1,1,0,1,0,0,0,0,1,0,1,1,0,1],
-  [1,0,1,1,0,1,0,1,1,0,1,0,1,1,0,1],
-  [1,0,0,0,0,0,0,1,1,0,0,0,0,0,0,1],
-  [1,0,1,1,1,0,1,1,1,1,0,1,1,1,0,1],
-  [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
-  [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+  [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+  [1, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1],
+  [1, 0, 1, 1, 0, 1, 0, 0, 0, 0, 1, 0, 1, 1, 0, 1],
+  [1, 0, 1, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1, 1, 0, 1],
+  [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+  [1, 0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 0, 1],
+  [1, 0, 0, 0, 0, 0, 0, 4, 4, 0, 0, 0, 0, 0, 0, 1],
+  [1, 1, 1, 0, 1, 0, 3, 3, 3, 3, 0, 1, 0, 1, 1, 1],
+  [1, 1, 1, 0, 1, 0, 3, 3, 3, 3, 0, 1, 0, 1, 1, 1],
+  [1, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1],
+  [1, 0, 1, 1, 0, 1, 0, 0, 0, 0, 1, 0, 1, 1, 0, 1],
+  [1, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1],
+  [1, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1],
+  [1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1],
+  [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+  [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
 ];
 
 let mapGrid = [];
@@ -1013,7 +1088,7 @@ function resetPacGame() {
     { name: "CORPO", x: 7, y: 8, color: "#a98bec", dir: { x: 0, y: -1 }, released: true, releaseAt: 0, stepMod: 2 },
     { name: "CRISTO", x: 8, y: 8, color: "#5d5580", dir: { x: 0, y: -1 }, released: false, releaseAt: 16, stepMod: 2 },
     { name: "SPIRITO", x: 6, y: 8, color: "#d9c8fb", dir: { x: 0, y: -1 }, released: false, releaseAt: 34, stepMod: 2 },
-    { name: "SANTO", x: 9, y: 8, color: "#8c8c8c", dir: { x: 0, y: -1 }, released: false, releaseAt: 52, stepMod: 2 }
+    { name: "SANTO", x: 9, y: 8, color: "#8c8c8c", dir: { x: 0, y: -1 }, released: false, releaseAt: 52, stepMod: 2 },
   ];
 
   pacScore = 0;
@@ -1044,7 +1119,7 @@ function setPacDir(dirName) {
     up: { x: 0, y: -1 },
     down: { x: 0, y: 1 },
     left: { x: -1, y: 0 },
-    right: { x: 1, y: 0 }
+    right: { x: 1, y: 0 },
   };
   if (mapDirs[dirName]) {
     pac.nextDir = mapDirs[dirName];
@@ -1078,7 +1153,7 @@ function stepPacGame() {
     { x: 1, y: 0 },
     { x: -1, y: 0 },
     { x: 0, y: 1 },
-    { x: 0, y: -1 }
+    { x: 0, y: -1 },
   ];
 
   rivals.forEach((r) => {
@@ -1163,13 +1238,7 @@ function drawPacGame() {
 
   pacCtx.fillStyle = "#ffd84d";
   pacCtx.beginPath();
-  pacCtx.arc(
-    pac.x * TILE + TILE / 2,
-    pac.y * TILE + TILE / 2,
-    TILE * 0.42,
-    0.2 * Math.PI,
-    1.8 * Math.PI
-  );
+  pacCtx.arc(pac.x * TILE + TILE / 2, pac.y * TILE + TILE / 2, TILE * 0.42, 0.2 * Math.PI, 1.8 * Math.PI);
   pacCtx.lineTo(pac.x * TILE + TILE / 2, pac.y * TILE + TILE / 2);
   pacCtx.fill();
 
@@ -1254,7 +1323,7 @@ const DY_PROMPTS = [
   "una paura che ho e cosa direbbe la me di tra un anno...",
   "il momento migliore della giornata e' stato...",
   "una cosa che voglio fare prima della fine del mese...",
-  "oggi mi sono sentita... perche'..."
+  "oggi mi sono sentita... perche'...",
 ];
 
 let dyEditingId = null;
@@ -1277,8 +1346,12 @@ function getDiaryEntries() {
 }
 
 function saveDiaryEntries(entries) {
-  try { localStorage.setItem(DIARY_KEY, JSON.stringify(entries)); }
-  catch (err) { alert("Memoria piena: non riesco a salvare. Togli qualche foto o elimina una nota vecchia."); throw err; }
+  try {
+    localStorage.setItem(DIARY_KEY, JSON.stringify(entries));
+  } catch (err) {
+    alert("Memoria piena: non riesco a salvare. Togli qualche foto o elimina una nota vecchia.");
+    throw err;
+  }
   if (window.dySyncPush) window.dySyncPush(entries);
 }
 
@@ -1297,7 +1370,10 @@ function applyMoodPublishedStyle() {
 }
 
 const dyWords = (s) => (s.trim() ? s.trim().split(/\s+/).length : 0);
-const dyDayKey = (ts) => { const d = new Date(ts); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; };
+const dyDayKey = (ts) => {
+  const d = new Date(ts);
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+};
 
 function dyMoodClass(m) {
   const s = String(m).toLowerCase();
@@ -1310,8 +1386,10 @@ function dyMoodClass(m) {
 }
 
 function dyDayLabel(ts) {
-  const today = new Date(); today.setHours(0, 0, 0, 0);
-  const d = new Date(ts); d.setHours(0, 0, 0, 0);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const d = new Date(ts);
+  d.setHours(0, 0, 0, 0);
   const diff = Math.round((today - d) / 86400000);
   if (diff === 0) return "oggi";
   if (diff === 1) return "ieri";
@@ -1324,9 +1402,14 @@ function dyRenderStats(entries) {
   let streak = 0;
   const cur = new Date();
   if (!days.has(dyDayKey(cur.getTime()))) cur.setDate(cur.getDate() - 1);
-  while (days.has(dyDayKey(cur.getTime()))) { streak++; cur.setDate(cur.getDate() - 1); }
+  while (days.has(dyDayKey(cur.getTime()))) {
+    streak++;
+    cur.setDate(cur.getDate() - 1);
+  }
   const counts = {};
-  entries.forEach((e) => { counts[e.mood] = (counts[e.mood] || 0) + 1; });
+  entries.forEach((e) => {
+    counts[e.mood] = (counts[e.mood] || 0) + 1;
+  });
   const top = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
   const words = entries.reduce((a, e) => a + dyWords(e.text), 0);
   dyStats.innerHTML = "";
@@ -1334,13 +1417,15 @@ function dyRenderStats(entries) {
     [String(entries.length), "note"],
     [`${streak}🔥`, "giorni di fila"],
     [String(words), "parole"],
-    [top ? top : "-", "mood top"]
+    [top ? top : "-", "mood top"],
   ].forEach(([v, l]) => {
     const box = document.createElement("div");
     box.className = "dy-stat";
-    const b = document.createElement("b"); b.textContent = v;
+    const b = document.createElement("b");
+    b.textContent = v;
     if (l === "mood top" && top) b.className = `dy-mood ${dyMoodClass(top)}`;
-    const s = document.createElement("span"); s.textContent = l;
+    const s = document.createElement("span");
+    s.textContent = l;
     box.append(b, s);
     dyStats.appendChild(box);
   });
@@ -1359,10 +1444,11 @@ function renderDiaryEntries() {
 
   const q = (dySearch ? dySearch.value : "").trim().toLowerCase();
   const mf = dyMoodFilter ? dyMoodFilter.value : "";
-  const entries = all.filter((e) =>
-    (!dyFavOnly || e.fav) &&
-    (!mf || e.mood === mf) &&
-    (!q || `${e.title} ${e.text} ${e.mood}`.toLowerCase().includes(q))
+  const entries = all.filter(
+    (e) =>
+      (!dyFavOnly || e.fav) &&
+      (!mf || e.mood === mf) &&
+      (!q || `${e.title} ${e.text} ${e.mood}`.toLowerCase().includes(q)),
   );
   if (entries.length === 0) {
     diaryEntriesEl.innerHTML = `<p class="helper-text">nessuna nota trovata ( ・_・)</p>`;
@@ -1389,7 +1475,9 @@ function renderDiaryEntries() {
     meta.className = "dy-meta";
     const time = document.createElement("span");
     time.className = "dy-time";
-    time.textContent = new Date(entry.ts).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }) + (entry.edited ? " · modificata" : "");
+    time.textContent =
+      new Date(entry.ts).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }) +
+      (entry.edited ? " · modificata" : "");
     const mood = document.createElement("span");
     mood.className = `dy-mood ${dyMoodClass(entry.mood)}`;
     mood.textContent = entry.mood;
@@ -1404,7 +1492,11 @@ function renderDiaryEntries() {
       ev.stopPropagation();
       const list = getDiaryEntries();
       const it = list.find((x) => x.id === entry.id);
-      if (it) { it.fav = !it.fav; saveDiaryEntries(list); renderDiaryEntries(); }
+      if (it) {
+        it.fav = !it.fav;
+        saveDiaryEntries(list);
+        renderDiaryEntries();
+      }
     });
     head.append(meta, favBtn);
     card.appendChild(head);
@@ -1428,16 +1520,28 @@ function renderDiaryEntries() {
     const acts = document.createElement("span");
     acts.className = "dy-acts";
     const editBtn = document.createElement("button");
-    editBtn.type = "button"; editBtn.className = "dy-link"; editBtn.textContent = "MODIFICA";
-    editBtn.addEventListener("click", (ev) => { ev.stopPropagation(); dyStartEdit(entry); });
+    editBtn.type = "button";
+    editBtn.className = "dy-link";
+    editBtn.textContent = "MODIFICA";
+    editBtn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      dyStartEdit(entry);
+    });
     const delBtn = document.createElement("button");
-    delBtn.type = "button"; delBtn.className = "delete-note-btn"; delBtn.textContent = "ELIMINA";
-    delBtn.addEventListener("click", (ev) => { ev.stopPropagation(); deleteDiaryEntry(entry.id); });
+    delBtn.type = "button";
+    delBtn.className = "delete-note-btn";
+    delBtn.textContent = "ELIMINA";
+    delBtn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      deleteDiaryEntry(entry.id);
+    });
     acts.append(editBtn, delBtn);
     foot.append(wc, acts);
     card.appendChild(foot);
 
-    card.addEventListener("click", () => { if (dyBlur) card.classList.toggle("dy-revealed"); });
+    card.addEventListener("click", () => {
+      if (dyBlur) card.classList.toggle("dy-revealed");
+    });
     diaryEntriesEl.appendChild(card);
   });
 }
@@ -1475,7 +1579,8 @@ function dySaveDraft() {
   if (dyEditingId) return;
   clearTimeout(dyDraftTimer);
   dyDraftTimer = setTimeout(() => {
-    const text = diaryInput.value, title = diaryTitle.value;
+    const text = diaryInput.value,
+      title = diaryTitle.value;
     if (text.trim() || title.trim()) {
       localStorage.setItem(DIARY_DRAFT_KEY, JSON.stringify({ text, title, mood: diaryMood.value }));
       dyDraft.textContent = "bozza salvata ✓";
@@ -1487,20 +1592,25 @@ function dySaveDraft() {
 }
 
 if (saveDiaryBtn && diaryInput && diaryMood) {
-  if (dyToday) dyToday.textContent = new Date().toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" });
+  if (dyToday)
+    dyToday.textContent = new Date().toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" });
 
   if (dyMoodFilter) {
-    dyMoodFilter.innerHTML = `<option value="">tutti i mood</option>` +
-      Array.from(diaryMood.options).map((o) => `<option value="${o.value.replace(/"/g, "&quot;")}">${o.textContent}</option>`).join("");
+    dyMoodFilter.innerHTML =
+      `<option value="">tutti i mood</option>` +
+      Array.from(diaryMood.options)
+        .map((o) => `<option value="${o.value.replace(/"/g, "&quot;")}">${o.textContent}</option>`)
+        .join("");
     dyMoodFilter.addEventListener("change", renderDiaryEntries);
   }
   if (dySearch) dySearch.addEventListener("input", renderDiaryEntries);
-  if (dyFavFilter) dyFavFilter.addEventListener("click", () => {
-    dyFavOnly = !dyFavOnly;
-    dyFavFilter.setAttribute("aria-pressed", String(dyFavOnly));
-    dyFavFilter.classList.toggle("on", dyFavOnly);
-    renderDiaryEntries();
-  });
+  if (dyFavFilter)
+    dyFavFilter.addEventListener("click", () => {
+      dyFavOnly = !dyFavOnly;
+      dyFavFilter.setAttribute("aria-pressed", String(dyFavOnly));
+      dyFavFilter.classList.toggle("on", dyFavOnly);
+      renderDiaryEntries();
+    });
   if (dyBlurBtn) {
     dyBlurBtn.setAttribute("aria-pressed", String(dyBlur));
     dyBlurBtn.classList.toggle("on", dyBlur);
@@ -1512,21 +1622,28 @@ if (saveDiaryBtn && diaryInput && diaryMood) {
       renderDiaryEntries();
     });
   }
-  if (dyPromptBtn) dyPromptBtn.addEventListener("click", () => {
-    const p = DY_PROMPTS[Math.floor(Math.random() * DY_PROMPTS.length)];
-    diaryInput.value = diaryInput.value.trim() ? `${diaryInput.value.trim()}\n\n${p} ` : `${p} `;
-    dyUpdateCount(); dySaveDraft(); diaryInput.focus();
-  });
+  if (dyPromptBtn)
+    dyPromptBtn.addEventListener("click", () => {
+      const p = DY_PROMPTS[Math.floor(Math.random() * DY_PROMPTS.length)];
+      diaryInput.value = diaryInput.value.trim() ? `${diaryInput.value.trim()}\n\n${p} ` : `${p} `;
+      dyUpdateCount();
+      dySaveDraft();
+      diaryInput.focus();
+    });
   if (dyCancelBtn) dyCancelBtn.addEventListener("click", dyResetForm);
 
-  diaryInput.addEventListener("input", () => { dyUpdateCount(); dySaveDraft(); });
+  diaryInput.addEventListener("input", () => {
+    dyUpdateCount();
+    dySaveDraft();
+  });
   diaryTitle.addEventListener("input", dySaveDraft);
   diaryMood.addEventListener("change", dySaveDraft);
 
   try {
     const d = JSON.parse(localStorage.getItem(DIARY_DRAFT_KEY) || "null");
     if (d && (d.text || d.title)) {
-      diaryInput.value = d.text || ""; diaryTitle.value = d.title || "";
+      diaryInput.value = d.text || "";
+      diaryTitle.value = d.title || "";
       if (d.mood) diaryMood.value = d.mood;
       dyDraft.textContent = "bozza ripristinata";
     }
@@ -1543,7 +1660,13 @@ if (saveDiaryBtn && diaryInput && diaryMood) {
 
     if (dyEditingId) {
       const it = entries.find((x) => x.id === dyEditingId);
-      if (it) { it.text = text; it.title = title; it.mood = diaryMood.value; it.edited = true; it.photos = fotos; }
+      if (it) {
+        it.text = text;
+        it.title = title;
+        it.mood = diaryMood.value;
+        it.edited = true;
+        it.photos = fotos;
+      }
     } else {
       const ts = Date.now();
       entries.unshift({
@@ -1555,7 +1678,7 @@ if (saveDiaryBtn && diaryInput && diaryMood) {
         text,
         fav: false,
         published: true,
-        photos: fotos
+        photos: fotos,
       });
     }
 
@@ -1570,7 +1693,10 @@ if (exportDiaryBtn) {
   exportDiaryBtn.addEventListener("click", () => {
     const entries = getDiaryEntries();
     const content = entries
-      .map((e) => `[${new Date(e.ts).toLocaleString("it-IT", { dateStyle: "short", timeStyle: "short" })}] (${e.mood})${e.fav ? " ★" : ""}\n${e.title ? e.title + "\n" : ""}${e.text}\n-------------------`)
+      .map(
+        (e) =>
+          `[${new Date(e.ts).toLocaleString("it-IT", { dateStyle: "short", timeStyle: "short" })}] (${e.mood})${e.fav ? " ★" : ""}\n${e.title ? e.title + "\n" : ""}${e.text}\n-------------------`,
+      )
       .join("\n");
     const blob = new Blob([content || "Nessuna nota salvata."], { type: "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
@@ -1591,30 +1717,45 @@ renderDiaryEntries();
   function pop(freq) {
     try {
       ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-      const o = ac.createOscillator(), g = ac.createGain();
-      o.type = "square"; o.frequency.value = freq;
+      const o = ac.createOscillator(),
+        g = ac.createGain();
+      o.type = "square";
+      o.frequency.value = freq;
       g.gain.setValueAtTime(0.06, ac.currentTime);
       g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.06);
-      o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + 0.06);
+      o.connect(g);
+      g.connect(ac.destination);
+      o.start();
+      o.stop(ac.currentTime + 0.06);
     } catch {}
   }
-  const buzz = (ms) => { try { navigator.vibrate && navigator.vibrate(ms); } catch {} };
+  const buzz = (ms) => {
+    try {
+      navigator.vibrate && navigator.vibrate(ms);
+    } catch {}
+  };
 
-  const glyphs = ["♥", "✦", "★", "♡"], cols = ["#a98bec", "#d9c8fb", "#22b3a0"];
-  document.addEventListener("pointerdown", (e) => {
-    if (e.target.closest("input, textarea, select, .bubble-grid, canvas")) return;
-    for (let i = 0; i < 3; i++) {
-      const s = document.createElement("span");
-      s.className = "fx-heart";
-      s.textContent = glyphs[Math.floor(Math.random() * glyphs.length)];
-      s.style.left = e.clientX - 8 + "px"; s.style.top = e.clientY - 8 + "px";
-      s.style.color = cols[Math.floor(Math.random() * cols.length)];
-      s.style.fontSize = 12 + Math.random() * 10 + "px";
-      s.style.setProperty("--dx", (Math.random() - 0.5) * 60 + "px");
-      document.body.appendChild(s);
-      setTimeout(() => s.remove(), 950);
-    }
-  }, { passive: true });
+  const glyphs = ["♥", "✦", "★", "♡"],
+    cols = ["#a98bec", "#d9c8fb", "#22b3a0"];
+  document.addEventListener(
+    "pointerdown",
+    (e) => {
+      if (e.target.closest("input, textarea, select, .bubble-grid, canvas")) return;
+      for (let i = 0; i < 3; i++) {
+        const s = document.createElement("span");
+        s.className = "fx-heart";
+        s.textContent = glyphs[Math.floor(Math.random() * glyphs.length)];
+        s.style.left = e.clientX - 8 + "px";
+        s.style.top = e.clientY - 8 + "px";
+        s.style.color = cols[Math.floor(Math.random() * cols.length)];
+        s.style.fontSize = 12 + Math.random() * 10 + "px";
+        s.style.setProperty("--dx", (Math.random() - 0.5) * 60 + "px");
+        document.body.appendChild(s);
+        setTimeout(() => s.remove(), 950);
+      }
+    },
+    { passive: true },
+  );
 
   const letterBody = document.querySelector("#tab-letter .panel-body");
   if (letterBody) {
@@ -1623,23 +1764,26 @@ renderDiaryEntries();
 
     const now = new Date();
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const targetYear = (now.getMonth() > 3 || (now.getMonth() === 3 && now.getDate() > 20))
-      ? now.getFullYear() + 1
-      : now.getFullYear();
+    const targetYear =
+      now.getMonth() > 3 || (now.getMonth() === 3 && now.getDate() > 20) ? now.getFullYear() + 1 : now.getFullYear();
     const targetDate = new Date(targetYear, 4, 27);
     const days = Math.round((targetDate - today) / 864e5);
 
-    box.innerHTML = days === 0
-      ? "★ <strong>お誕生日おめでとう！！！</strong> ★"
-      : `compleanno tra <strong>${days}</strong> ${days === 1 ? "giorno" : "giorni"} ♥`;
+    box.innerHTML =
+      days === 0
+        ? "★ <strong>お誕生日おめでとう！！！</strong> ★"
+        : `compleanno tra <strong>${days}</strong> ${days === 1 ? "giorno" : "giorni"} ♥`;
 
     letterBody.prepend(box);
   }
 
-  const mini = $("nowPlayingMini"), audioEl = $("audioPlayer");
-  if (mini && audioEl) mini.addEventListener("click", () => (audioEl.paused ? audioEl.play().catch(() => {}) : audioEl.pause()));
+  const mini = $("nowPlayingMini"),
+    audioEl = $("audioPlayer");
+  if (mini && audioEl)
+    mini.addEventListener("click", () => (audioEl.paused ? audioEl.play().catch(() => {}) : audioEl.pause()));
 
-  const photo = $("modalPhoto"), memModal = $("memoryModal");
+  const photo = $("modalPhoto"),
+    memModal = $("memoryModal");
   if (photo) {
     let sx = 0;
     photo.addEventListener("touchstart", (e) => (sx = e.touches[0].clientX), { passive: true });
@@ -1657,42 +1801,71 @@ renderDiaryEntries();
 
   const pc = $("pacCanvas");
   if (pc && typeof setPacDir === "function") {
-    let tx = 0, ty = 0;
-    pc.addEventListener("touchstart", (e) => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
+    let tx = 0,
+      ty = 0;
+    pc.addEventListener(
+      "touchstart",
+      (e) => {
+        tx = e.touches[0].clientX;
+        ty = e.touches[0].clientY;
+      },
+      { passive: true },
+    );
     pc.addEventListener("touchend", (e) => {
-      const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+      const dx = e.changedTouches[0].clientX - tx,
+        dy = e.changedTouches[0].clientY - ty;
       if (Math.max(Math.abs(dx), Math.abs(dy)) < 20) return;
-      setPacDir(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up"));
+      setPacDir(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : dy > 0 ? "down" : "up");
     });
   }
   const hint = document.querySelector("#game-pacman .helper-text");
   if (hint) hint.textContent = "Frecce, pulsanti o swipe sul gioco.";
 
-  const grid = $("bubbleGrid"), cnt = $("bubbleCount"), tot = $("bubbleTotal"), KEY = "mori_bubbles_total_v1";
+  const grid = $("bubbleGrid"),
+    cnt = $("bubbleCount"),
+    tot = $("bubbleTotal"),
+    KEY = "mori_bubbles_total_v1";
   if (grid && cnt && tot) {
-    let total = Number(localStorage.getItem(KEY) || 0), left = 0;
+    let total = Number(localStorage.getItem(KEY) || 0),
+      left = 0;
     const N = () => (window.innerWidth >= 700 ? 64 : 48);
     const fill = () => {
-      grid.innerHTML = ""; left = N();
+      grid.innerHTML = "";
+      left = N();
       for (let i = 0; i < left; i++) {
-        const b = document.createElement("div"); b.className = "bubble"; grid.appendChild(b);
+        const b = document.createElement("div");
+        b.className = "bubble";
+        grid.appendChild(b);
       }
       cnt.textContent = "0";
     };
     const popEl = (el) => {
       if (!el || !el.classList.contains("bubble") || el.classList.contains("popped")) return;
-      el.classList.add("popped"); buzz(15); pop(300 + Math.random() * 500);
-      total++; left--; cnt.textContent = String(N() - left); tot.textContent = total;
-      try { localStorage.setItem(KEY, String(total)); } catch {}
+      el.classList.add("popped");
+      buzz(15);
+      pop(300 + Math.random() * 500);
+      total++;
+      left--;
+      cnt.textContent = String(N() - left);
+      tot.textContent = total;
+      try {
+        localStorage.setItem(KEY, String(total));
+      } catch {}
       if (left === 0) setTimeout(fill, 600);
     };
     let down = false;
-    grid.addEventListener("pointerdown", (e) => { down = true; popEl(e.target); });
-    grid.addEventListener("pointermove", (e) => { if (down) popEl(document.elementFromPoint(e.clientX, e.clientY)); });
+    grid.addEventListener("pointerdown", (e) => {
+      down = true;
+      popEl(e.target);
+    });
+    grid.addEventListener("pointermove", (e) => {
+      if (down) popEl(document.elementFromPoint(e.clientX, e.clientY));
+    });
     ["pointerup", "pointercancel", "pointerleave"].forEach((t) => grid.addEventListener(t, () => (down = false)));
     const resetBtn = $("resetBubblesBtn");
     if (resetBtn) resetBtn.addEventListener("click", fill);
-    tot.textContent = total; fill();
+    tot.textContent = total;
+    fill();
   }
 })();
 
@@ -1711,13 +1884,23 @@ const FORTUNES = [
 ];
 const EGG_MESSAGES = {
   led: "hai trovato il segreto n.1 ✦ sei la più fica di tutte <3.",
-  title: "segreto n.2 ★ se la persona più incredibile del mondo, ricordatelo!! ( ˘ ³˘)♥"
+  title: "segreto n.2 ★ se la persona più incredibile del mondo, ricordatelo!! ( ˘ ³˘)♥",
 };
 
 (() => {
   const $ = (id) => document.getElementById(id);
-  const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
-  const set = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+  const get = (k, d) => {
+    try {
+      return JSON.parse(localStorage.getItem(k)) ?? d;
+    } catch {
+      return d;
+    }
+  };
+  const set = (k, v) => {
+    try {
+      localStorage.setItem(k, JSON.stringify(v));
+    } catch {}
+  };
 
   const list = $("owList");
   if (list) {
@@ -1727,29 +1910,58 @@ const EGG_MESSAGES = {
       const div = document.createElement("div");
       div.className = "ow-item" + (locked ? " locked" : "") + (opened[it.id] && !locked ? " open" : "");
       const head = document.createElement("button");
-      head.type = "button"; head.className = "ow-head";
-      const t = document.createElement("span"); t.textContent = it.label;
+      head.type = "button";
+      head.className = "ow-head";
+      const t = document.createElement("span");
+      t.textContent = it.label;
       const st = document.createElement("span");
-      const upd = () => (st.textContent = locked ? "🔒 " + new Date(it.unlock).toLocaleDateString("it-IT") : div.classList.contains("open") ? "✉ aperta" : "✉ apri");
+      const upd = () =>
+        (st.textContent = locked
+          ? "🔒 " + new Date(it.unlock).toLocaleDateString("it-IT")
+          : div.classList.contains("open")
+            ? "✉ aperta"
+            : "✉ apri");
       head.append(t, st);
-      const body = document.createElement("div"); body.className = "ow-body"; body.textContent = it.text;
+      const body = document.createElement("div");
+      body.className = "ow-body";
+      body.textContent = it.text;
       head.addEventListener("click", () => {
-        if (locked) { head.classList.add("shake"); setTimeout(() => head.classList.remove("shake"), 500); if (navigator.vibrate) navigator.vibrate(30); return; }
-        div.classList.toggle("open"); opened[it.id] = true; set("mori_openwhen_v1", opened); upd();
+        if (locked) {
+          head.classList.add("shake");
+          setTimeout(() => head.classList.remove("shake"), 500);
+          if (navigator.vibrate) navigator.vibrate(30);
+          return;
+        }
+        div.classList.toggle("open");
+        opened[it.id] = true;
+        set("mori_openwhen_v1", opened);
+        upd();
       });
-      div.append(head, body); list.appendChild(div); upd();
+      div.append(head, body);
+      list.appendChild(div);
+      upd();
     });
   }
 
-  const cookie = $("cookieBtn"), slip = $("cookieSlip");
+  const cookie = $("cookieBtn"),
+    slip = $("cookieSlip");
   if (cookie && slip && FORTUNES.length) {
     const now = new Date();
     const pad2 = (n) => String(n).padStart(2, "0");
     const dayKey = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
     const dayNum = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 864e5);
-    const seeded = ((a) => () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; })(2027);
+    const seeded = ((a) => () => {
+      a |= 0;
+      a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    })(2027);
     const order = FORTUNES.map((_, i) => i);
-    for (let i = order.length - 1; i > 0; i--) { const k = Math.floor(seeded() * (i + 1)); [order[i], order[k]] = [order[k], order[i]]; }
+    for (let i = order.length - 1; i > 0; i--) {
+      const k = Math.floor(seeded() * (i + 1));
+      [order[i], order[k]] = [order[k], order[i]];
+    }
     const todayText = FORTUNES[order[((dayNum % order.length) + order.length) % order.length]];
     const paint = () => {
       slip.textContent = todayText;
@@ -1760,7 +1972,9 @@ const EGG_MESSAGES = {
     };
     if (get("mori_cookie_v2", "") === dayKey) paint();
     cookie.addEventListener("click", () => {
-      cookie.classList.remove("shake"); void cookie.offsetWidth; cookie.classList.add("shake");
+      cookie.classList.remove("shake");
+      void cookie.offsetWidth;
+      cookie.classList.add("shake");
       if (navigator.vibrate) navigator.vibrate(20);
       set("mori_cookie_v2", dayKey);
       paint();
@@ -1768,14 +1982,28 @@ const EGG_MESSAGES = {
   }
 
   function egg(msg) {
-    const o = document.createElement("div"); o.className = "egg-overlay";
-    o.innerHTML = '<div class="egg-card"><div class="window-header"><span class="win-title">★ SECRET.EXE</span><span class="win-tag">TOP SECRET</span></div><p></p></div>';
-    o.querySelector("p").textContent = msg; o.addEventListener("click", () => o.remove()); document.body.appendChild(o);
+    const o = document.createElement("div");
+    o.className = "egg-overlay";
+    o.innerHTML =
+      '<div class="egg-card"><div class="window-header"><span class="win-title">★ SECRET.EXE</span><span class="win-tag">TOP SECRET</span></div><p></p></div>';
+    o.querySelector("p").textContent = msg;
+    o.addEventListener("click", () => o.remove());
+    document.body.appendChild(o);
     if (navigator.vibrate) navigator.vibrate([40, 40, 80]);
   }
   const multiTap = (el, n, msg) => {
-    if (!el) return; let c = 0, t;
-    el.addEventListener("click", () => { c++; clearTimeout(t); t = setTimeout(() => (c = 0), 1500); if (c >= n) { c = 0; egg(msg); } });
+    if (!el) return;
+    let c = 0,
+      t;
+    el.addEventListener("click", () => {
+      c++;
+      clearTimeout(t);
+      t = setTimeout(() => (c = 0), 1500);
+      if (c >= n) {
+        c = 0;
+        egg(msg);
+      }
+    });
   };
   multiTap(document.querySelector(".status-led"), 5, EGG_MESSAGES.led);
   multiTap(document.querySelector(".main-title"), 7, EGG_MESSAGES.title);
@@ -1784,49 +2012,138 @@ const EGG_MESSAGES = {
 // ===== EXTRAS 3 =====
 (() => {
   const FRIEND_SINCE = "2005-04-27";
-  const VOUCHERS = ["1 abbraccio stritolante", "1 serata film (scelgo io, no lamentele)", "1 sushi offerto", "1 call senza interruzioni", "1 consiglio non richiesto (valido per sempre)", "1 'va bene amo' a comando", "1 foto in un photobooth vero", "1 uscita improvvisa, no scuse"];
-  const BUCKET = ["mangiare sushi insieme", "maratona di film con tutti gli snack", "tornare al mare", "un viaggio solo noi due", "una foto in un photobooth vero", "un concerto", "una serata senza telefono (ci proviamo)"];
+  const VOUCHERS = [
+    "1 abbraccio stritolante",
+    "1 serata film (scelgo io, no lamentele)",
+    "1 sushi offerto",
+    "1 call senza interruzioni",
+    "1 consiglio non richiesto (valido per sempre)",
+    "1 'va bene amo' a comando",
+    "1 foto in un photobooth vero",
+    "1 uscita improvvisa, no scuse",
+  ];
+  const BUCKET = [
+    "mangiare sushi insieme",
+    "maratona di film con tutti gli snack",
+    "tornare al mare",
+    "un viaggio solo noi due",
+    "una foto in un photobooth vero",
+    "un concerto",
+    "una serata senza telefono (ci proviamo)",
+  ];
   const QUIZ = [];
-  const END = [[3, "mmm... ripassa la chat baka ＞︿＜"], [6, "non male! ma potevi fare meglio (¬_¬)"], [8, "wow, mi conosci davvero! ♥"], [10, "perfetta. sei la mia persona. non c'è altro da dire ★"]];
+  const END = [
+    [3, "mmm... ripassa la chat baka ＞︿＜"],
+    [6, "non male! ma potevi fare meglio (¬_¬)"],
+    [8, "wow, mi conosci davvero! ♥"],
+    [10, "perfetta. sei la mia persona. non c'è altro da dire ★"],
+  ];
 
   const $ = (id) => document.getElementById(id);
-  const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
-  const set = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
-  const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
-  const buzz = (n) => { try { navigator.vibrate && navigator.vibrate(n); } catch {} };
+  const get = (k, d) => {
+    try {
+      return JSON.parse(localStorage.getItem(k)) ?? d;
+    } catch {
+      return d;
+    }
+  };
+  const set = (k, v) => {
+    try {
+      localStorage.setItem(k, JSON.stringify(v));
+    } catch {}
+  };
+  const mk = (tag, cls, txt) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt != null) e.textContent = txt;
+    return e;
+  };
+  const buzz = (n) => {
+    try {
+      navigator.vibrate && navigator.vibrate(n);
+    } catch {}
+  };
 
   const lb = document.querySelector("#tab-letter .panel-body");
   if (lb && FRIEND_SINCE) {
-    const a = new Date(FRIEND_SINCE + "T00:00:00"), n = new Date();
+    const a = new Date(FRIEND_SINCE + "T00:00:00"),
+      n = new Date();
     const days = Math.floor((n - a) / 864e5);
-    let y = n.getFullYear() - a.getFullYear(), m = n.getMonth() - a.getMonth();
-    if (m < 0 || (m === 0 && n.getDate() < a.getDate())) { y--; m += 12; }
-    const box = mk("div", "countdown"); box.innerHTML = `ci conosciamo da <strong>${days}</strong> giorni ♥`;
+    let y = n.getFullYear() - a.getFullYear(),
+      m = n.getMonth() - a.getMonth();
+    if (m < 0 || (m === 0 && n.getDate() < a.getDate())) {
+      y--;
+      m += 12;
+    }
+    const box = mk("div", "countdown");
+    box.innerHTML = `ci conosciamo da <strong>${days}</strong> giorni ♥`;
     lb.prepend(box);
   }
 
   const qz = $("quizArea");
   if (qz) {
-    let i = 0, score = 0;
-    const shuf = (a) => a.map((v, k) => [Math.random(), k]).sort((p, q) => p[0] - q[0]).map((p) => p[1]);
+    let i = 0,
+      score = 0;
+    const shuf = (a) =>
+      a
+        .map((v, k) => [Math.random(), k])
+        .sort((p, q) => p[0] - q[0])
+        .map((p) => p[1]);
     const render = () => {
       qz.innerHTML = "";
       if (i >= QUIZ.length) {
-        const best = Math.max(get("mori_quiz_best_v1", 0), score); set("mori_quiz_best_v1", best);
-        const w = mk("div", "quiz-end"); w.append(mk("div", "quiz-score", `${score}/${QUIZ.length}`), mk("p", "", END.find((e) => score <= e[0])[1]), mk("p", "helper-text", `record: ${best}/${QUIZ.length}`));
-        const r = mk("button", "retro-btn pink-accent", "RIFAI"); r.type = "button"; r.onclick = () => { i = 0; score = 0; render(); };
-        w.append(r); qz.append(w); return;
+        const best = Math.max(get("mori_quiz_best_v1", 0), score);
+        set("mori_quiz_best_v1", best);
+        const w = mk("div", "quiz-end");
+        w.append(
+          mk("div", "quiz-score", `${score}/${QUIZ.length}`),
+          mk("p", "", END.find((e) => score <= e[0])[1]),
+          mk("p", "helper-text", `record: ${best}/${QUIZ.length}`),
+        );
+        const r = mk("button", "retro-btn pink-accent", "RIFAI");
+        r.type = "button";
+        r.onclick = () => {
+          i = 0;
+          score = 0;
+          render();
+        };
+        w.append(r);
+        qz.append(w);
+        return;
       }
       const [q, opts, ok, fb] = QUIZ[i];
-      const pr = mk("div", "quiz-prog"); pr.append(mk("span", "", `domanda ${i + 1}/${QUIZ.length}`), mk("span", "", `punti: ${score}`));
-      const ul = mk("div", "quiz-opts"), f = mk("div", "quiz-fb"), btns = [];
+      const pr = mk("div", "quiz-prog");
+      pr.append(mk("span", "", `domanda ${i + 1}/${QUIZ.length}`), mk("span", "", `punti: ${score}`));
+      const ul = mk("div", "quiz-opts"),
+        f = mk("div", "quiz-fb"),
+        btns = [];
       shuf(opts).forEach((oi) => {
-        const b = mk("button", "retro-btn", opts[oi]); b.type = "button"; btns.push([b, oi]);
+        const b = mk("button", "retro-btn", opts[oi]);
+        b.type = "button";
+        btns.push([b, oi]);
         b.onclick = () => {
-          btns.forEach(([x, k]) => { x.disabled = true; if (k === ok) x.classList.add("ok"); else if (x === b) x.classList.add("no"); });
-          if (oi === ok) { score++; buzz(20); } else buzz([30, 40, 30]);
-          f.textContent = fb; f.classList.add("show");
-          const nx = mk("button", "retro-btn green-accent full-width", i + 1 < QUIZ.length ? "AVANTI ▶" : "VEDI RISULTATO"); nx.type = "button"; nx.onclick = () => { i++; render(); }; f.after(nx);
+          btns.forEach(([x, k]) => {
+            x.disabled = true;
+            if (k === ok) x.classList.add("ok");
+            else if (x === b) x.classList.add("no");
+          });
+          if (oi === ok) {
+            score++;
+            buzz(20);
+          } else buzz([30, 40, 30]);
+          f.textContent = fb;
+          f.classList.add("show");
+          const nx = mk(
+            "button",
+            "retro-btn green-accent full-width",
+            i + 1 < QUIZ.length ? "AVANTI ▶" : "VEDI RISULTATO",
+          );
+          nx.type = "button";
+          nx.onclick = () => {
+            i++;
+            render();
+          };
+          f.after(nx);
         };
         ul.append(b);
       });
@@ -1839,11 +2156,30 @@ const EGG_MESSAGES = {
   if (vl) {
     const used = get("mori_vouchers_v1", {});
     VOUCHERS.forEach((v, idx) => {
-      const row = mk("div", "vch"), left = mk("span", "", v), btn = mk("button", "retro-btn small-btn pink-accent", "RISCATTA");
-      btn.type = "button"; const small = mk("small");
-      const paint = () => { row.classList.toggle("used", !!used[idx]); if (used[idx]) { small.textContent = "riscattato il " + used[idx]; btn.style.display = "none"; } };
-      btn.onclick = () => { if (confirm("riscattare questo buono? poi non si torna indietro ♥")) { used[idx] = new Date().toLocaleDateString("it-IT"); set("mori_vouchers_v1", used); buzz(40); paint(); } };
-      left.append(small); row.append(left, btn); vl.append(row); paint();
+      const row = mk("div", "vch"),
+        left = mk("span", "", v),
+        btn = mk("button", "retro-btn small-btn pink-accent", "RISCATTA");
+      btn.type = "button";
+      const small = mk("small");
+      const paint = () => {
+        row.classList.toggle("used", !!used[idx]);
+        if (used[idx]) {
+          small.textContent = "riscattato il " + used[idx];
+          btn.style.display = "none";
+        }
+      };
+      btn.onclick = () => {
+        if (confirm("riscattare questo buono? poi non si torna indietro ♥")) {
+          used[idx] = new Date().toLocaleDateString("it-IT");
+          set("mori_vouchers_v1", used);
+          buzz(40);
+          paint();
+        }
+      };
+      left.append(small);
+      row.append(left, btn);
+      vl.append(row);
+      paint();
     });
   }
 
@@ -1854,59 +2190,198 @@ const EGG_MESSAGES = {
     const draw = () => {
       bl.innerHTML = "";
       items.forEach((it, k) => {
-        const r = mk("label", "bk" + (it.d ? " done" : "")), c = mk("input"); c.type = "checkbox"; c.checked = it.d;
-        c.onchange = () => { it.d = c.checked; save(); buzz(15); draw(); };
+        const r = mk("label", "bk" + (it.d ? " done" : "")),
+          c = mk("input");
+        c.type = "checkbox";
+        c.checked = it.d;
+        c.onchange = () => {
+          it.d = c.checked;
+          save();
+          buzz(15);
+          draw();
+        };
         r.append(c, mk("span", "", it.t));
-        if (it.own) { const x = mk("button", "delete-note-btn", "✕"); x.type = "button"; x.onclick = (e) => { e.preventDefault(); items.splice(k, 1); save(); draw(); }; r.append(x); }
+        if (it.own) {
+          const x = mk("button", "delete-note-btn", "✕");
+          x.type = "button";
+          x.onclick = (e) => {
+            e.preventDefault();
+            items.splice(k, 1);
+            save();
+            draw();
+          };
+          r.append(x);
+        }
         bl.append(r);
       });
       $("bucketCount").textContent = `${items.filter((i) => i.d).length}/${items.length} fatte`;
     };
-    $("bucketAddBtn").onclick = () => { const inp = $("bucketInput"), t = inp.value.trim(); if (!t) return; items.push({ t, d: false, own: true }); inp.value = ""; save(); draw(); };
-    $("bucketInput").addEventListener("keydown", (e) => { if (e.key === "Enter") $("bucketAddBtn").click(); });
+    $("bucketAddBtn").onclick = () => {
+      const inp = $("bucketInput"),
+        t = inp.value.trim();
+      if (!t) return;
+      items.push({ t, d: false, own: true });
+      inp.value = "";
+      save();
+      draw();
+    };
+    $("bucketInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") $("bucketAddBtn").click();
+    });
     draw();
   }
 
-  const vid = $("pbVideo"), cv = $("pbCanvas");
+  const vid = $("pbVideo"),
+    cv = $("pbCanvas");
   if (vid && cv) {
-    const ctx = cv.getContext("2d"); let stream = null, frame = 0;
-    const stk = { "♥": true, "★": true, BAKA: false }, FR = [["#a98bec", "#f8f5ff"], ["#22b3a0", "#ffffff"], ["#3b2f63", "#d9c8fb"]];
-    const hint = $("pbHint"), cnt = $("pbCount"), dl = $("pbDownload");
-    const show = (c) => { vid.style.display = c ? "none" : "block"; cv.style.display = c ? "block" : "none"; };
+    const ctx = cv.getContext("2d");
+    let stream = null,
+      frame = 0;
+    const stk = { "♥": true, "★": true, BAKA: false },
+      FR = [
+        ["#a98bec", "#f8f5ff"],
+        ["#22b3a0", "#ffffff"],
+        ["#3b2f63", "#d9c8fb"],
+      ];
+    const hint = $("pbHint"),
+      cnt = $("pbCount"),
+      dl = $("pbDownload");
+    const show = (c) => {
+      vid.style.display = c ? "none" : "block";
+      cv.style.display = c ? "block" : "none";
+    };
     const compose = (src, sw, sh) => {
-      cv.width = 480; cv.height = 640; const r = Math.max(480 / sw, 640 / sh), w = sw * r, h = sh * r;
-      ctx.save(); ctx.translate(480, 0); ctx.scale(-1, 1); ctx.drawImage(src, (480 - w) / 2, (640 - h) / 2, w, h); ctx.restore();
-      const [c1, c2] = FR[frame]; ctx.lineWidth = 26; ctx.strokeStyle = c1; ctx.strokeRect(13, 13, 454, 614); ctx.lineWidth = 4; ctx.strokeStyle = c2; ctx.strokeRect(30, 30, 420, 580);
-      ctx.fillStyle = c1; ctx.fillRect(0, 590, 480, 50); ctx.fillStyle = c2; ctx.font = "bold 18px 'Space Mono', monospace"; ctx.textAlign = "center"; ctx.fillText("SOFT.SIGNAL ♥ " + new Date().toLocaleDateString("it-IT"), 240, 622);
-      ctx.font = "56px sans-serif"; if (stk["♥"]) { ctx.fillStyle = "#a98bec"; ctx.fillText("♥", 70, 110); ctx.fillText("♥", 410, 520); }
-      if (stk["★"]) { ctx.fillStyle = "#ffd84d"; ctx.fillText("★", 410, 110); ctx.fillText("✦", 70, 520); }
-      if (stk.BAKA) { ctx.font = "bold 84px 'Space Mono', monospace"; ctx.lineWidth = 8; ctx.strokeStyle = "#3b2f63"; ctx.strokeText("BAKA", 240, 330); ctx.fillStyle = "#a98bec"; ctx.fillText("BAKA", 240, 330); }
-      dl.href = cv.toDataURL("image/png"); dl.style.display = "inline-block"; show(true); buzz(30);
+      cv.width = 480;
+      cv.height = 640;
+      const r = Math.max(480 / sw, 640 / sh),
+        w = sw * r,
+        h = sh * r;
+      ctx.save();
+      ctx.translate(480, 0);
+      ctx.scale(-1, 1);
+      ctx.drawImage(src, (480 - w) / 2, (640 - h) / 2, w, h);
+      ctx.restore();
+      const [c1, c2] = FR[frame];
+      ctx.lineWidth = 26;
+      ctx.strokeStyle = c1;
+      ctx.strokeRect(13, 13, 454, 614);
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = c2;
+      ctx.strokeRect(30, 30, 420, 580);
+      ctx.fillStyle = c1;
+      ctx.fillRect(0, 590, 480, 50);
+      ctx.fillStyle = c2;
+      ctx.font = "bold 18px 'Space Mono', monospace";
+      ctx.textAlign = "center";
+      ctx.fillText("SOFT.SIGNAL ♥ " + new Date().toLocaleDateString("it-IT"), 240, 622);
+      ctx.font = "56px sans-serif";
+      if (stk["♥"]) {
+        ctx.fillStyle = "#a98bec";
+        ctx.fillText("♥", 70, 110);
+        ctx.fillText("♥", 410, 520);
+      }
+      if (stk["★"]) {
+        ctx.fillStyle = "#ffd84d";
+        ctx.fillText("★", 410, 110);
+        ctx.fillText("✦", 70, 520);
+      }
+      if (stk.BAKA) {
+        ctx.font = "bold 84px 'Space Mono', monospace";
+        ctx.lineWidth = 8;
+        ctx.strokeStyle = "#3b2f63";
+        ctx.strokeText("BAKA", 240, 330);
+        ctx.fillStyle = "#a98bec";
+        ctx.fillText("BAKA", 240, 330);
+      }
+      dl.href = cv.toDataURL("image/png");
+      dl.style.display = "inline-block";
+      show(true);
+      buzz(30);
     };
     $("pbStart").onclick = async () => {
-      try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false }); vid.srcObject = stream; await vid.play(); hint.style.display = "none"; show(false); dl.style.display = "none"; }
-      catch { hint.textContent = "camera non disponibile: usa 'CARICA FOTO' qui sotto"; }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
+        vid.srcObject = stream;
+        await vid.play();
+        hint.style.display = "none";
+        show(false);
+        dl.style.display = "none";
+      } catch {
+        hint.textContent = "camera non disponibile: usa 'CARICA FOTO' qui sotto";
+      }
     };
     $("pbShot").onclick = () => {
-      if (!stream) return $("pbStart").click(); show(false); let n = 3; cnt.textContent = n;
-      const t = setInterval(() => { n--; if (n > 0) { cnt.textContent = n; buzz(10); } else { clearInterval(t); cnt.textContent = ""; compose(vid, vid.videoWidth, vid.videoHeight); } }, 900);
+      if (!stream) return $("pbStart").click();
+      show(false);
+      let n = 3;
+      cnt.textContent = n;
+      const t = setInterval(() => {
+        n--;
+        if (n > 0) {
+          cnt.textContent = n;
+          buzz(10);
+        } else {
+          clearInterval(t);
+          cnt.textContent = "";
+          compose(vid, vid.videoWidth, vid.videoHeight);
+        }
+      }, 900);
     };
-    $("pbFile").onchange = (e) => { const f = e.target.files[0]; if (!f) return; const im = new Image(); im.onload = () => { hint.style.display = "none"; compose(im, im.width, im.height); }; im.src = URL.createObjectURL(f); };
-    $("pbFrame").onclick = () => { frame = (frame + 1) % FR.length; };
-    document.querySelectorAll("[data-stk]").forEach((b) => { b.onclick = () => { stk[b.dataset.stk] = !stk[b.dataset.stk]; b.classList.toggle("on", stk[b.dataset.stk]); }; b.classList.toggle("on", stk[b.dataset.stk]); });
+    $("pbFile").onchange = (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const im = new Image();
+      im.onload = () => {
+        hint.style.display = "none";
+        compose(im, im.width, im.height);
+      };
+      im.src = URL.createObjectURL(f);
+    };
+    $("pbFrame").onclick = () => {
+      frame = (frame + 1) % FR.length;
+    };
+    document.querySelectorAll("[data-stk]").forEach((b) => {
+      b.onclick = () => {
+        stk[b.dataset.stk] = !stk[b.dataset.stk];
+        b.classList.toggle("on", stk[b.dataset.stk]);
+      };
+      b.classList.toggle("on", stk[b.dataset.stk]);
+    });
   }
 
   const lock = $("lockScreen");
-  if (lock) new MutationObserver((_, ob) => {
-    if (!lock.classList.contains("unlocked")) return; ob.disconnect();
-    const o = mk("div", "boot"), lines = ["SOFT.SIGNAL v3.0 booting...", "carico i ricordi ........ <b>OK</b>", "cerco la persona preferita ... <b>trovata ♥</b>", "sblocco il portachiavi ... <b>OK</b>"];
-    o.innerHTML = '<div id="bt"></div><div class="bar"><i></i></div><small>tocca per saltare</small>'; document.body.append(o);
-    const done = () => { o.classList.add("out"); setTimeout(() => o.remove(), 450); }; o.onclick = done;
-    let k = 0; const t = setInterval(() => { if (k < lines.length) { o.querySelector("#bt").innerHTML += lines[k++] + "<br>"; } else { clearInterval(t); setTimeout(done, 500); } }, 520);
-    requestAnimationFrame(() => (o.querySelector(".bar i").style.width = "100%"));
-  }).observe(lock, { attributes: true, attributeFilter: ["class"] });
+  if (lock)
+    new MutationObserver((_, ob) => {
+      if (!lock.classList.contains("unlocked")) return;
+      ob.disconnect();
+      const o = mk("div", "boot"),
+        lines = [
+          "SOFT.SIGNAL v3.0 booting...",
+          "carico i ricordi ........ <b>OK</b>",
+          "cerco la persona preferita ... <b>trovata ♥</b>",
+          "sblocco il portachiavi ... <b>OK</b>",
+        ];
+      o.innerHTML = '<div id="bt"></div><div class="bar"><i></i></div><small>tocca per saltare</small>';
+      document.body.append(o);
+      const done = () => {
+        o.classList.add("out");
+        setTimeout(() => o.remove(), 450);
+      };
+      o.onclick = done;
+      let k = 0;
+      const t = setInterval(() => {
+        if (k < lines.length) {
+          o.querySelector("#bt").innerHTML += lines[k++] + "<br>";
+        } else {
+          clearInterval(t);
+          setTimeout(done, 500);
+        }
+      }, 520);
+      requestAnimationFrame(() => (o.querySelector(".bar i").style.width = "100%"));
+    }).observe(lock, { attributes: true, attributeFilter: ["class"] });
 
-  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw_mori.js").catch(() => {});
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http"))
+    navigator.serviceWorker.register("sw_mori.js").catch(() => {});
 })();
 
 // ==========================================
@@ -1914,19 +2389,30 @@ const EGG_MESSAGES = {
 // ==========================================
 (() => {
   const $ = byId;
-  const buzz = (n) => { try { navigator.vibrate && navigator.vibrate(n); } catch {} };
-  const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+  const buzz = (n) => {
+    try {
+      navigator.vibrate && navigator.vibrate(n);
+    } catch {}
+  };
+  const mk = (tag, cls, txt) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt != null) e.textContent = txt;
+    return e;
+  };
   const pad = (n) => String(n).padStart(2, "0");
 
   const switchBtns = document.querySelectorAll("#boxSwitcher .retro-btn");
   const boxSecs = document.querySelectorAll(".box-sec");
-  switchBtns.forEach((b) => b.addEventListener("click", () => {
-    switchBtns.forEach((x) => x.classList.remove("active-sub"));
-    boxSecs.forEach((s) => s.classList.remove("active"));
-    b.classList.add("active-sub");
-    const target = $("box-" + b.dataset.box);
-    if (target) target.classList.add("active");
-  }));
+  switchBtns.forEach((b) =>
+    b.addEventListener("click", () => {
+      switchBtns.forEach((x) => x.classList.remove("active-sub"));
+      boxSecs.forEach((s) => s.classList.remove("active"));
+      b.classList.add("active-sub");
+      const target = $("box-" + b.dataset.box);
+      if (target) target.classList.add("active");
+    }),
+  );
 
   const TODO_KEY = "mori_todo_v2";
   let items = lsGet(TODO_KEY, []);
@@ -1934,7 +2420,9 @@ const EGG_MESSAGES = {
   const save = () => lsSet(TODO_KEY, items);
 
   const todoPanel = setupPlus("todoPlusBtn", "todoAddPanel", () => $("todoInput").focus());
-  const listEl = $("todoList"), statsEl = $("todoStats"), msgEl = $("todoMsg");
+  const listEl = $("todoList"),
+    statsEl = $("todoStats"),
+    msgEl = $("todoMsg");
 
   const dueKey = (it) => (it.date ? it.date + "T" + (it.time || "23:59") : "");
   const isOverdue = (it) => !it.done && it.date && new Date(dueKey(it)) < new Date();
@@ -1944,8 +2432,18 @@ const EGG_MESSAGES = {
     return `📅 ${d}/${m}/${y}${it.time ? " · " + it.time : ""}`;
   }
 
-  const icsEscape = (s) => String(s).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
-  const fold = (line) => { const out = []; let rest = line; while (rest.length > 70) { out.push(rest.slice(0, 70)); rest = " " + rest.slice(70); } out.push(rest); return out.join("\r\n"); };
+  const icsEscape = (s) =>
+    String(s).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+  const fold = (line) => {
+    const out = [];
+    let rest = line;
+    while (rest.length > 70) {
+      out.push(rest.slice(0, 70));
+      rest = " " + rest.slice(70);
+    }
+    out.push(rest);
+    return out.join("\r\n");
+  };
   const compact = (date, time) => date.replace(/-/g, "") + (time ? "T" + time.replace(":", "") + "00" : "");
   function endOf(it) {
     const [y, m, d] = it.date.split("-").map(Number);
@@ -1958,13 +2456,17 @@ const EGG_MESSAGES = {
     return `${e.getFullYear()}${pad(e.getMonth() + 1)}${pad(e.getDate())}`;
   }
   function eventLines(it) {
-    const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+    const stamp = new Date()
+      .toISOString()
+      .replace(/[-:]/g, "")
+      .replace(/\.\d{3}/, "");
     const lines = ["BEGIN:VEVENT", `UID:${it.id}@softsignal`, `DTSTAMP:${stamp}`];
     lines.push(it.time ? `DTSTART:${compact(it.date, it.time)}` : `DTSTART;VALUE=DATE:${compact(it.date)}`);
     lines.push(it.time ? `DTEND:${endOf(it)}` : `DTEND;VALUE=DATE:${endOf(it)}`);
     lines.push(`SUMMARY:${icsEscape(it.text)}`);
     if (it.note) lines.push(`DESCRIPTION:${icsEscape(it.note)}`);
-    if (it.time) lines.push("BEGIN:VALARM", "TRIGGER:-PT15M", "ACTION:DISPLAY", `DESCRIPTION:${icsEscape(it.text)}`, "END:VALARM");
+    if (it.time)
+      lines.push("BEGIN:VALARM", "TRIGGER:-PT15M", "ACTION:DISPLAY", `DESCRIPTION:${icsEscape(it.text)}`, "END:VALARM");
     lines.push("END:VEVENT");
     return lines;
   }
@@ -1978,38 +2480,66 @@ const EGG_MESSAGES = {
     const blob = new Blob([content], { type: mime });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
-    a.href = url; a.download = name;
-    document.body.appendChild(a); a.click(); a.remove();
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
   }
   function googleUrl(it) {
-    const p = new URLSearchParams({ action: "TEMPLATE", text: it.text, dates: `${compact(it.date, it.time)}/${endOf(it)}` });
+    const p = new URLSearchParams({
+      action: "TEMPLATE",
+      text: it.text,
+      dates: `${compact(it.date, it.time)}/${endOf(it)}`,
+    });
     if (it.note) p.set("details", it.note);
     return "https://calendar.google.com/calendar/render?" + p.toString();
   }
 
   function render() {
     if (!listEl) return;
-    const order = [...items].sort((a, b) => (a.done - b.done) || (dueKey(a) || "9").localeCompare(dueKey(b) || "9"));
+    const order = [...items].sort((a, b) => a.done - b.done || (dueKey(a) || "9").localeCompare(dueKey(b) || "9"));
     listEl.innerHTML = "";
-    if (order.length === 0) listEl.appendChild(mk("p", "helper-text", "niente da fare per ora. premi + per aggiungere qualcosa ♥"));
+    if (order.length === 0)
+      listEl.appendChild(mk("p", "helper-text", "niente da fare per ora. premi + per aggiungere qualcosa ♥"));
     order.forEach((it) => {
       const row = mk("div", "todo-item" + (it.done ? " done" : ""));
-      const cb = mk("input"); cb.type = "checkbox"; cb.checked = !!it.done; cb.setAttribute("aria-label", "fatto");
-      cb.addEventListener("change", () => { it.done = cb.checked; save(); buzz(15); render(); });
+      const cb = mk("input");
+      cb.type = "checkbox";
+      cb.checked = !!it.done;
+      cb.setAttribute("aria-label", "fatto");
+      cb.addEventListener("change", () => {
+        it.done = cb.checked;
+        save();
+        buzz(15);
+        render();
+      });
       const main = mk("div", "todo-main");
       main.appendChild(mk("div", "todo-title", it.text));
       if (it.note) main.appendChild(mk("div", "todo-note", it.note));
       if (it.date) main.appendChild(mk("span", "todo-when" + (isOverdue(it) ? " overdue" : ""), whenLabel(it)));
       const side = mk("div", "todo-side");
       if (it.date) {
-        const ics = mk("button", "delete-note-btn todo-icon-btn", "📅 .ics"); ics.type = "button"; ics.title = "Scarica evento per calendario";
+        const ics = mk("button", "delete-note-btn todo-icon-btn", "📅 .ics");
+        ics.type = "button";
+        ics.title = "Scarica evento per calendario";
         ics.addEventListener("click", () => download("todo.ics", buildIcs([it]), "text/calendar;charset=utf-8"));
-        const g = mk("a", "delete-note-btn todo-icon-btn", "↗ GCAL"); g.href = googleUrl(it); g.target = "_blank"; g.rel = "noopener noreferrer"; g.title = "Aggiungi a Google Calendar";
+        const g = mk("a", "delete-note-btn todo-icon-btn", "↗ GCAL");
+        g.href = googleUrl(it);
+        g.target = "_blank";
+        g.rel = "noopener noreferrer";
+        g.title = "Aggiungi a Google Calendar";
         side.append(ics, g);
       }
-      const del = mk("button", "delete-note-btn todo-icon-btn", "✕"); del.type = "button"; del.setAttribute("aria-label", "elimina");
-      del.addEventListener("click", () => { items = items.filter((x) => x.id !== it.id); save(); render(); });
+      const del = mk("button", "delete-note-btn todo-icon-btn", "✕");
+      del.type = "button";
+      del.setAttribute("aria-label", "elimina");
+      del.addEventListener("click", () => {
+        items = items.filter((x) => x.id !== it.id);
+        save();
+        render();
+      });
       side.appendChild(del);
       row.append(cb, main, side);
       listEl.appendChild(row);
@@ -2020,11 +2550,22 @@ const EGG_MESSAGES = {
   function addTodo() {
     const input = $("todoInput");
     const text = input.value.trim();
-    if (!text) { flash(msgEl, "scrivi prima cosa devi fare ✎"); input.focus(); return; }
-    const date = $("todoDate").value, time = date ? $("todoTime").value : "";
+    if (!text) {
+      flash(msgEl, "scrivi prima cosa devi fare ✎");
+      input.focus();
+      return;
+    }
+    const date = $("todoDate").value,
+      time = date ? $("todoTime").value : "";
     items.unshift({ id: uid("td"), text, note: $("todoNote").value.trim(), date, time, done: false });
-    if (!save()) { items.shift(); return flash(msgEl, "salvataggio non riuscito (spazio pieno?)", 4000); }
-    input.value = ""; $("todoNote").value = ""; $("todoDate").value = ""; $("todoTime").value = "";
+    if (!save()) {
+      items.shift();
+      return flash(msgEl, "salvataggio non riuscito (spazio pieno?)", 4000);
+    }
+    input.value = "";
+    $("todoNote").value = "";
+    $("todoDate").value = "";
+    $("todoTime").value = "";
     buzz(20);
     render();
     todoPanel.close();
@@ -2032,10 +2573,14 @@ const EGG_MESSAGES = {
 
   if ($("todoAddBtn")) {
     $("todoAddBtn").addEventListener("click", addTodo);
-    $("todoInput").addEventListener("keydown", (e) => { if (e.key === "Enter") addTodo(); });
+    $("todoInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") addTodo();
+    });
     $("todoClearDoneBtn").addEventListener("click", () => {
       if (!items.some((i) => i.done)) return flash(msgEl, "nessuna attività completata");
-      items = items.filter((i) => !i.done); save(); render();
+      items = items.filter((i) => !i.done);
+      save();
+      render();
     });
     $("todoExportBtn").addEventListener("click", () => {
       const withDate = items.filter((i) => i.date && !i.done);
@@ -2045,7 +2590,7 @@ const EGG_MESSAGES = {
   }
   render();
 
-// ---------- SITES (salva siti con icona personalizzata o automatica) ----------
+  // ---------- SITES (salva siti con icona personalizzata o automatica) ----------
   const SITES_KEY = "francesca_sites_v1";
   let sites = lsGet(SITES_KEY, []);
   if (!Array.isArray(sites)) sites = [];
@@ -2112,13 +2657,16 @@ const EGG_MESSAGES = {
 
       const iconBox = mk("div", "site-icon");
       const iconVal = (site.icon || "").trim();
-      const isImg = !iconVal || iconVal.startsWith("http") || iconVal.startsWith("data:") || iconVal.startsWith("assets/");
+      const isImg =
+        !iconVal || iconVal.startsWith("http") || iconVal.startsWith("data:") || iconVal.startsWith("assets/");
 
       if (isImg) {
         const img = document.createElement("img");
         img.src = iconVal || getAutoFavicon(site.url);
         img.alt = site.name;
-        img.onerror = () => { iconBox.textContent = "🌐"; };
+        img.onerror = () => {
+          iconBox.textContent = "🌐";
+        };
         iconBox.appendChild(img);
       } else {
         iconBox.textContent = iconVal;
@@ -2190,5 +2738,3 @@ const EGG_MESSAGES = {
   }
   renderSites();
 })();
-
-
