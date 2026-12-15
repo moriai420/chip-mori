@@ -9,9 +9,8 @@
   const BACKUP_KEY = "rm_last_backup_v1";
   const APP_ID = "soft-signal-backup";
   const PREFIXES = (SITE.storagePrefixes && SITE.storagePrefixes.length ? SITE.storagePrefixes : ["nfc_"]).slice();
-  const EXTRA_KEYS = ["rm_settings_v1", "rm_diary_pin_v1"];
+  const EXTRA_KEYS = ["rm_settings_v1"];
   const DB_NAMES = SITE.dbNames || [];
-  const DB_OK = /nfc|diar|foto|blob/i;
   // BACKUP TOTALE: salva TUTTE le chiavi del sito, tranne quelle tecniche qui sotto.
   // Cosi' una sezione nuova (con qualsiasi nome di chiave) finisce nel backup senza toccare la config.
   const SKIP = [/^g_state$/, /^_grecaptcha/, /^rm_seen/, /^firebase:/, /^loglevel/];
@@ -59,7 +58,7 @@
     const out = new Set(DB_NAMES);
     try {
       if (window.indexedDB && indexedDB.databases) {
-        for (const d of await indexedDB.databases()) if (d.name && true) out.add(d.name);
+        for (const d of await indexedDB.databases()) if (d.name) out.add(d.name);
       }
     } catch {}
     if (!out.size) out.add("nfc_blobs_v1");
@@ -153,46 +152,46 @@
 
   function initBackup(root) {
     const box = el("div", "rm-actions");
-    const exp = el("button", "rm-btn rm-accent rm-wide", "⬇ ESPORTA BACKUP"); exp.type = "button";
-    const imp = el("button", "rm-btn rm-wide", "⬆ IMPORTA BACKUP"); imp.type = "button";
-    const ok = el("button", "rm-btn rm-next rm-wide", "✓ CONFERMA: SOVRASCRIVI I DATI"); ok.type = "button"; ok.hidden = true;
+    const exp = el("button", "rm-btn rm-accent rm-wide", "⬇ EXPORT BACKUP"); exp.type = "button";
+    const imp = el("button", "rm-btn rm-wide", "⬆ IMPORT BACKUP"); imp.type = "button";
+    const ok = el("button", "rm-btn rm-next rm-wide", "✓ CONFIRM: OVERWRITE DATA"); ok.type = "button"; ok.hidden = true;
     const file = el("input"); file.type = "file"; file.accept = ".json,application/json"; file.hidden = true;
     const st = el("p", "rm-status"); st.setAttribute("role", "status");
     const last = lsGet(BACKUP_KEY);
-    st.textContent = last ? `ultimo backup: ${fmtDate(last)}` : "nessun backup fatto finora.";
+    st.textContent = last ? `last backup: ${fmtDate(last)}` : "no backup made yet.";
     box.append(exp, imp, ok, file, st); root.append(box);
     let pending = null, busy = false;
 
     exp.addEventListener("click", async () => {
       if (busy) return; busy = true; exp.disabled = true; ok.hidden = true; pending = null;
       try {
-        st.textContent = "preparo il backup...";
-        const { blob, files, texts, keys } = await buildBackup((n) => { st.textContent = `preparo il backup... (${n} file)`; });
+        st.textContent = "preparing backup...";
+        const { blob, files, texts, keys } = await buildBackup((n) => { st.textContent = `preparing backup... (${n} file)`; });
         const name = `backup-${slug(SITE.id || document.title)}-${new Date().toISOString().slice(0, 10)}.json`;
         const saved = await saveFile(blob, name);
         if (saved) { lsSet(BACKUP_KEY, new Date().toISOString()); st.textContent = `fatto ✓ ${texts} dati + ${files} file (${mb(blob.size)} MB). conservalo in un posto sicuro. salvati: ${keys.map((k) => k.replace(/_v\d+$/, "")).join(", ") || "niente"}`; }
-        else st.textContent = "salvataggio annullato.";
-      } catch (e) { st.textContent = "non sono riuscita a fare il backup (file troppo grande o memoria piena)."; }
+        else st.textContent = "save cancelled.";
+      } catch (e) { st.textContent = "couldn't create the backup (file too large or out of storage)."; }
       busy = false; exp.disabled = false;
     });
     imp.addEventListener("click", () => { ok.hidden = true; pending = null; file.value = ""; file.click(); });
     file.addEventListener("change", async () => {
       const f = file.files && file.files[0]; if (!f) return;
       try {
-        st.textContent = "leggo il file...";
+        st.textContent = "reading file...";
         pending = await readBackup(f);
         st.textContent = `backup del ${fmtDate(pending.created)}. attenzione: i dati di questo dispositivo con lo stesso nome verranno sovrascritti.`;
         ok.hidden = false;
-      } catch (e) { pending = null; ok.hidden = true; st.textContent = e && e.message === "altro sito" ? "questo backup è di un altro sito." : "questo file non è un backup valido di questo sito."; }
+      } catch (e) { pending = null; ok.hidden = true; st.textContent = e && e.message === "altro sito" ? "this backup is from another site." : "this file is not a valid backup for this site."; }
     });
     ok.addEventListener("click", async () => {
       if (!pending || busy) return; busy = true; ok.disabled = true;
-      try { st.textContent = "importo..."; await applyBackup(pending); st.textContent = "fatto ✓ ricarico il sito..."; setTimeout(() => location.reload(), 1200); }
-      catch { st.textContent = "importazione non riuscita. i dati attuali potrebbero essere solo in parte aggiornati: riprova."; ok.disabled = false; busy = false; }
+      try { st.textContent = "importing..."; await applyBackup(pending); st.textContent = "done ✓ reloading..."; setTimeout(() => location.reload(), 1200); }
+      catch { st.textContent = "import failed. current data may be only partly updated: try again."; ok.disabled = false; busy = false; }
     });
   }
 
-  /* ================= PAGINE EXTRA (impostazioni, PIN, scrivimi) ================= */
+  /* ================= PAGINE EXTRA (impostazioni, scrivimi) ================= */
   const seg = (opts, current, onChange) => {
     const w = el("div", "rm-seg");
     opts.forEach((o) => {
@@ -212,95 +211,60 @@
   function initSettings(root) {
     const S = SS.settings.get();
     const box = el("div", "rm-set");
-    box.append(row("tema", seg(SS.settings.themes, S.theme, (v) => SS.settings.set("theme", v))));
-    box.append(row("testo", seg(SS.settings.sizes, S.size, (v) => SS.settings.set("size", v))));
-    box.append(row("meno animazioni", toggle(S.calm, (v) => SS.settings.set("calm", v))));
-    box.append(row("suoni e vibrazione", toggle(S.sound, (v) => SS.settings.set("sound", v))));
+    box.append(row("theme", seg(SS.settings.themes, S.theme, (v) => SS.settings.set("theme", v))));
+    box.append(row("text", seg(SS.settings.sizes, S.size, (v) => SS.settings.set("size", v))));
+    box.append(row("fewer animations", toggle(S.calm, (v) => SS.settings.set("calm", v))));
+    box.append(row("sounds & haptics", toggle(S.sound, (v) => SS.settings.set("sound", v))));
     root.append(box);
-  }
-
-  function initPin(root) {
-    const st = el("p", "rm-status"); st.setAttribute("role", "status");
-    const box = el("div", "rm-actions");
-    const mk = (ph) => { const i = el("input", "rm-input"); i.type = "password"; i.inputMode = "numeric"; i.pattern = "[0-9]*"; i.maxLength = 6; i.placeholder = ph; i.autocomplete = "off"; return i; };
-    const valid = (v) => /^\d{4,6}$/.test(v);
-    function draw() {
-      box.innerHTML = ""; st.textContent = ""; st.className = "rm-status";
-      if (!SS.pin.has()) {
-        const a = mk("nuovo PIN (4-6 cifre)"), b = mk("ripeti il PIN");
-        const go = el("button", "rm-btn rm-accent rm-wide", "IMPOSTA PIN"); go.type = "button";
-        go.addEventListener("click", async () => {
-          if (!valid(a.value)) { st.className = "rm-status rm-err"; st.textContent = "il PIN deve avere da 4 a 6 cifre."; return; }
-          if (a.value !== b.value) { st.className = "rm-status rm-err"; st.textContent = "i due PIN non coincidono."; return; }
-          await SS.pin.set(a.value); draw(); st.className = "rm-status rm-ok"; st.textContent = "PIN impostato ✓";
-        });
-        box.append(a, b, go, st);
-      } else {
-        const cur = mk("PIN attuale"), nw = mk("nuovo PIN (solo per cambiarlo)");
-        const ch = el("button", "rm-btn rm-accent rm-wide", "CAMBIA PIN"); ch.type = "button";
-        const rm = el("button", "rm-btn rm-wide", "TOGLI IL PIN"); rm.type = "button";
-        ch.addEventListener("click", async () => {
-          if (!(await SS.pin.verify(cur.value))) { st.className = "rm-status rm-err"; st.textContent = "PIN attuale sbagliato."; return; }
-          if (!valid(nw.value)) { st.className = "rm-status rm-err"; st.textContent = "il nuovo PIN deve avere da 4 a 6 cifre."; return; }
-          await SS.pin.set(nw.value); draw(); st.className = "rm-status rm-ok"; st.textContent = "PIN cambiato ✓";
-        });
-        rm.addEventListener("click", async () => {
-          if (!(await SS.pin.verify(cur.value))) { st.className = "rm-status rm-err"; st.textContent = "PIN attuale sbagliato."; return; }
-          SS.pin.remove(); draw(); st.className = "rm-status rm-ok"; st.textContent = "PIN tolto ✓";
-        });
-        box.append(cur, nw, ch, rm, st);
-      }
-    }
-    draw(); root.append(box);
   }
 
   function initContact(root) {
     const c = SS.contact.cfg(), box = el("div", "rm-actions");
-    const ta = el("textarea", "rm-input"); ta.placeholder = "scrivi un messaggio (o scegli uno veloce)"; ta.maxLength = 500;
+    const ta = el("textarea", "rm-input"); ta.placeholder = "write a message (or pick a quick one)"; ta.maxLength = 500;
     const st = el("p", "rm-status"); st.setAttribute("role", "status");
     const presets = (c.presets && c.presets.length ? c.presets : []);
     presets.forEach((p) => { const b = el("button", "rm-btn rm-wide", esc(p)); b.type = "button"; b.addEventListener("click", () => { ta.value = p; }); box.append(b); });
     box.append(ta);
     const send = (kind) => {
       const text = ta.value.trim();
-      if (!text) { st.className = "rm-status rm-err"; st.textContent = "scrivi o scegli un messaggio."; return; }
+      if (!text) { st.className = "rm-status rm-err"; st.textContent = "write or pick a message."; return; }
       if (kind === "wa") { window.open(SS.contact.waUrl(text), "_blank", "noopener"); st.textContent = ""; return; }
-      const done = () => { st.className = "rm-status rm-ok"; st.textContent = "messaggio copiato: incollalo nella chat ✓"; window.open(SS.contact.tgUrl(), "_blank", "noopener"); };
+      const done = () => { st.className = "rm-status rm-ok"; st.textContent = "message copied: paste it in the chat ✓"; window.open(SS.contact.tgUrl(), "_blank", "noopener"); };
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, done); else done();
     };
-    if (SS.contact.hasWa()) { const b = el("button", "rm-btn rm-accent rm-wide", "INVIA SU WHATSAPP"); b.type = "button"; b.addEventListener("click", () => send("wa")); box.append(b); }
-    if (SS.contact.hasTg()) { const b = el("button", "rm-btn rm-wide", "APRI TELEGRAM"); b.type = "button"; b.addEventListener("click", () => send("tg")); box.append(b); }
+    if (SS.contact.hasWa()) { const b = el("button", "rm-btn rm-accent rm-wide", "SEND ON WHATSAPP"); b.type = "button"; b.addEventListener("click", () => send("wa")); box.append(b); }
+    if (SS.contact.hasTg()) { const b = el("button", "rm-btn rm-wide", "OPEN TELEGRAM"); b.type = "button"; b.addEventListener("click", () => send("tg")); box.append(b); }
     box.append(st); root.append(box);
   }
 
   /* ================= PAGINE ================= */
   const installHtml = () => {
-    if (standalone) return `<p>✓ stai già usando il sito come app, perfetto!</p><p class="rm-note">se cambi telefono, ricordati di fare un backup (pagina dedicata).</p>`;
-    const ios = `<p><b>iPhone / iPad (Safari)</b></p><ol><li>apri il sito in <b>Safari</b> (non dentro un'altra app).</li><li>tocca <b>Condividi</b> (il quadrato con la freccia in su: su iPhone è in basso, su iPad in alto a destra).</li><li>scorri e tocca <b>Aggiungi alla schermata Home</b>.</li><li>tocca <b>Aggiungi</b>. l'icona compare tra le tue app.</li></ol>`;
-    const and = `<p><b>Android (Chrome)</b></p><ol><li>apri il sito con <b>Chrome</b>.</li><li>tocca i <b>tre puntini</b> in alto a destra.</li><li>scegli <b>Installa app</b> (o <b>Aggiungi a schermata Home</b>) e conferma.</li></ol>`;
-    return `<p>così il sito si apre a schermo intero, come un'app, con la sua icona nella schermata Home.</p>` + (isAndroid ? and + ios : ios + and)
-      + `<p class="rm-note">su iPhone/iPad aiuta anche a non perdere i dati salvati: il browser può cancellare i dati dei siti che non apri per tanto tempo, ma non quelli di un sito aggiunto alla Home. dopo l'installazione, apri sempre il sito da quell'icona.</p>`;
+    if (standalone) return `<p>✓ you're already using the site as an app — nice!</p><p class="rm-note">if you switch phones, remember to make a backup (dedicated page).</p>`;
+    const ios = `<p><b>iPhone / iPad (Safari)</b></p><ol><li>open the site in <b>Safari</b> (not inside another app).</li><li>tap <b>Share</b> (square with upward arrow: bottom on iPhone, top-right on iPad).</li><li>scroll and tap <b>Add to Home Screen</b>.</li><li>tap <b>Add</b>. the icon appears with your apps.</li></ol>`;
+    const and = `<p><b>Android (Chrome)</b></p><ol><li>open the site in <b>Chrome</b>.</li><li>tap the <b>three dots</b> top-right.</li><li>choose <b>Install app</b> (or <b>Add to Home Screen</b>) and confirm.</li></ol>`;
+    return `<p>so the site opens fullscreen like an app, with its own Home Screen icon.</p>` + (isAndroid ? and + ios : ios + and)
+      + `<p class="rm-note">on iPhone/iPad this is the real protection against the browser clearing saved data. after installing, always open from that icon — and keep using backup as a safety net.</p>`;
   };
   const newsHtml = () => {
     const list = SS ? SS.news.entries(3) : [];
-    if (!list.length) return "<p>nessuna novità per ora.</p>";
+    if (!list.length) return "<p>no news for now.</p>";
     return list.map((c) => `<div class="rm-news"><b class="v">v${esc(c.v)}${c.date ? " · " + esc(c.date) : ""}</b><ul>${(c.items || []).map((i) => `<li>${esc(i)}</li>`).join("")}</ul></div>`).join("");
   };
 
   function buildPages() {
     const P = [];
     const unseen = SS && SS.news.unseen();
-    if (unseen) P.push({ id: "news", t: "🆕 novità", h: newsHtml, on: () => { SS.news.markSeen(); paintBadge(); } });
+    if (unseen) P.push({ id: "news", t: "🆕 news", h: newsHtml, on: () => { SS.news.markSeen(); paintBadge(); } });
     P.push(
-      { id: "welcome", t: "★ benvenuta", h: () => `<p>questo è il tuo spazio: musica, foto, minigiochi, un diario privato, una wishlist di capi e qualche strumento utile.</p><p>tutto quello che scrivi, aggiungi o spunti resta salvato <b>sul tuo dispositivo</b>: non va online e non passa da solo da un telefono all'altro. se cambi telefono o cancelli i dati del browser lo perdi, per questo c'è il <b>💾 backup</b>.</p><p>questo tutorial dura un minuto: usa <b>AVANTI</b> / <b>INDIETRO</b> qui sotto. lo riapri quando vuoi dall'icona <b>read-me.exe</b>.</p>` },
-      { id: "move", t: "☰ come ci si muove", h: () => `<ul><li>in alto trovi le schede: <span class="rm-tag">HOME</span> <span class="rm-tag">MP3</span> <span class="rm-tag">MEMORIES</span> <span class="rm-tag">GAMES</span> <span class="rm-tag">DIARY</span> <span class="rm-tag">BOX</span></li><li>la barra <b>CHANNEL</b> sotto il titolo mostra la canzone: toccala per mettere play/pausa.</li>` + (has("styleFab") ? `<li>il bottone <b>✦ STYLE</b> sul lato apre la tua wishlist di capi.</li>` : "") + `<li>ovunque tocchi compaiono dei cuoricini ♥ (si possono spegnere da <b>⚙ impostazioni</b>).</li><li>i bottoni <b>+</b> aprono i moduli per aggiungere cose, e si richiudono col +.</li><li>l'icona read-me.exe si nasconde mentre scorri e torna quando ti fermi.</li></ul>` },
-      { id: "home", t: "♥ HOME", h: () => `<p>la lettera si apre e si chiude col bottone <b>apri / chiudi</b>.</p>` + (has("cookieBtn") ? `<p>sotto c'è il <b>biscotto della fortuna</b>: uno nuovo ogni giorno, toccalo per aprirlo 🥠</p>` : "") + (has("dmFab") || has("dailyMemePanel") ? `<p>c'è anche il bottone <b>daily meme</b>: ti fa vedere il meme del giorno, con audio e descrizione.</p>` : "") },
-      { id: "mp3", t: "♫ MP3 e MEMORIES", h: () => `<p><b>MP3</b>: scegli un brano dalla lista, usa PREV / PLAY / NEXT e la barra per spostarti nel pezzo. col <b>+</b> aggiungi un tuo mp3 con titolo e copertina (anche una GIF).</p><p><b>MEMORIES</b>: sono le gallerie foto. tocca una galleria per vederla a schermo intero, scorri con le frecce o con lo swipe. col <b>+</b> ne crei una nuova, e dentro la galleria il <b>+</b> serve a modificarla, aggiungere foto o associare una canzone.</p>` },
-      { id: "games", t: "XD GAMES", h: () => `<p>in alto scegli il gioco con i bottoni della scheda <span class="rm-tag">GAMES</span>.</p><ul><li><b>pac-man</b>: premi PLAY, muoviti con le frecce, i pulsanti o lo swipe sullo schermo.</li><li><b>bolle</b>: tocca o trascina il dito sul bubble wrap. antistress.</li><li>gli altri giochi si giocano toccando direttamente lo schermo.</li></ul>` },
-      { id: "diary", t: "✎ DIARY", h: () => `<ul><li>scegli il <b>mood</b>, scrivi (il titolo è facoltativo) e premi <b>salva nota</b>.</li><li>non sai cosa scrivere? premi <b>✦ spunto</b>.</li><li>puoi cercare, filtrare per mood, mettere le note tra le <b>★ preferite</b> e usare <b>👁 privacy</b> per sfocare il testo se qualcuno guarda.</li><li><b>esporta .txt</b> scarica tutto il diario come file di testo.</li><li>puoi chiudere il diario con un <b>PIN</b> (pagina <b>🔒 PIN diario</b>).</li></ul>` },
-      { id: "box1", t: "✉ BOX: todo, luoghi e sites", h: () => `<p>la scheda <b>BOX</b> ha 4 sezioni: <span class="rm-tag">TODO</span> <span class="rm-tag">LUOGHI</span> <span class="rm-tag">SITES</span> <span class="rm-tag">SUONERIE</span></p><p><b>TODO</b>: appunti e cose da fare nella stessa lista. col <b>+</b> aggiungi un'attività, con data e ora se vuoi. <b>esporta calendario</b> crea un file .ics da aprire con Notion Calendar o Google Calendar.</p><p><b>LUOGHI</b>: le mappe con i posti da visitare.</p><p><b>SITES</b>: i tuoi siti preferiti. col <b>+</b> aggiungi nome e link, e come icona puoi lasciare quella automatica del sito, un'emoji o una tua immagine. tocca la card per aprirlo.</p>` },
-      { id: "suonerie", t: "♪ BOX: suonerie", h: () => `<ol><li>premi <b>SCEGLI UN AUDIO</b> (va bene anche un video).</li><li>trascina la zona chiara sull'onda o usa gli slider <b>inizio</b> e <b>durata</b> (massimo 29 secondi).</li><li>premi <b>ANTEPRIMA</b> per ascoltare, poi <b>CREA SUONERIA</b>.</li><li>su iPhone usa <b>SALVA SU IPHONE</b> e segui i passaggi che compaiono (GarageBand → Condividi → Suoneria).</li></ol><p>puoi usare file audio che hai già (mp3, m4a, wav), note vocali o un video girato da te. se il formato non è supportato, usa <b>CONVERTI AUDIO</b> e riprova.</p>` },
-      { id: "install", t: "📲 sulla schermata Home", h: installHtml }
+      { id: "welcome", t: "★ welcome", h: () => `<p>this is your space: music, photos, mini-games, a private diary, a style wishlist, and a few handy tools.</p><p>everything you write, add, or check stays saved <b>on your device</b>: it doesn't go online and won't move by itself to another phone. if you switch phones or clear browser data you lose it — that's why there's <b>💾 backup</b>.</p><p>this tutorial takes about a minute: use <b>NEXT</b> / <b>BACK</b> below. reopen anytime from the <b>read-me.exe</b> icon.</p>` },
+      { id: "move", t: "☰ how to move around", h: () => `<ul><li>tabs at the top: <span class="rm-tag">MP3</span> <span class="rm-tag">MEMORIES</span> <span class="rm-tag">GAMES</span> <span class="rm-tag">DIARY</span> <span class="rm-tag">BOX</span></li><li>the <b>CHANNEL</b> bar under the title shows the track: tap it to play/pause.</li><li>on the left, above read-me.exe, the <b>★</b> button opens Home, Habits, and Countdown.</li>` + (has("styleFab") ? `<li>the <b>✦ STYLE</b> button opens your clothing wishlist.</li>` : "") + `<li>hearts ♥ appear when you tap (you can turn them off in <b>⚙ settings</b>).</li><li><b>+</b> buttons open add panels, and close with + again.</li><li>the read-me.exe icon hides while you scroll and returns when you stop.</li></ul>` },
+      { id: "star", t: "★ Aura, Habits, Countdown", h: () => `<p>the <b>★</b> button opens three extra tools:</p><ul><li><b>(◕‿◕) aura</b>: dashboard with greeting, today's mood, habits, next countdown, open todos, latest diary note, and now playing. jump to other sections from here.</li><li><b>(•̀ᴗ•́)و habits</b>: habit tracker. add your own or pick suggestions (water, reading, sport, skincare…). check them off daily and watch your <b>streak</b>.</li><li><b>(｀・ω・´) countdown</b>: important dates (birthday, trip, exam…). see how many days are left. free title or quick suggestion.</li></ul><p class="rm-note">these are included in the 💾 backup too.</p>` },
+      { id: "mp3", t: "♫ MP3 & MEMORIES", h: () => `<p><b>MP3</b>: pick a track from the list, use PREV / PLAY / NEXT and the seek bar. with <b>+</b> add your own mp3 with title and cover (GIF works too).</p><p><b>MEMORIES</b>: photo galleries. tap one for fullscreen, swipe or use arrows. with <b>+</b> create a new one; inside a gallery, <b>+</b> edits it, adds photos, or links a song.</p>` },
+      { id: "games", t: "XD GAMES", h: () => `<p>pick a game with the buttons in the <span class="rm-tag">GAMES</span> tab.</p><ul><li><b>pac-man</b>: press PLAY, move with arrows, buttons, or swipe.</li><li><b>bubbles</b>: tap or drag on the bubble wrap. stress relief.</li><li>other games are played by touching the screen directly.</li></ul>` },
+      { id: "diary", t: "✎ DIARY", h: () => `<ul><li>at the top you see <b>stats</b>: notes, words, favorites, and writing streak.</li><li>pick a <b>mood</b>, optional title, optional <b>tags</b>, and write. press <b>save note</b>.</li><li>stuck? press <b>✦ prompt</b>.</li><li>puoi cercare, filtrare le <b>★ preferite</b> e usare <b>👁 privacy</b> per sfocare il text se qualcuno guarda.</li><li><b>on this day</b> shows notes from the same day/month in past years.</li><li><b>esporta .txt</b> scarica tutto il diario come file di text.</li><li>you can lock the diary with a <b>PIN</b> from settings.</li></ul>` },
+      { id: "box1", t: "✉ BOX: todo, places & sites", h: () => `<p>the <b>BOX</b> tab has 4 sections: <span class="rm-tag">TODO</span> <span class="rm-tag">LUOGHI</span> <span class="rm-tag">SITES</span> <span class="rm-tag">SUONERIE</span></p><p><b>TODO</b>: notes and tasks in one list. with <b>+</b> add a task, with date/time if you want. <b>export calendar</b> makes an .ics file for Notion or Google Calendar.</p><p><b>PLACES</b>: maps with spots to visit.</p><p><b>SITES</b>: your favorite links. with <b>+</b> add name and URL; icon can be the site favicon, an emoji, or your image. tap a card to open it.</p>` },
+      { id: "suonerie", t: "♪ BOX: ringtones", h: () => `<ol><li>press <b>CHOOSE AUDIO</b> (video works too).</li><li>drag the selection on the waveform or use the <b>start</b> and <b>length</b> sliders (max 29 seconds).</li><li>press <b>PREVIEW</b> to listen, then <b>MAKE RINGTONE</b>.</li><li>on iPhone use <b>SAVE TO IPHONE</b> and follow the steps (GarageBand → Share → Ringtone).</li></ol><p>you can use audio you already have (mp3, m4a, wav), voice notes, or a video you shot. if the format fails, use <b>CONVERT AUDIO</b> and try again.</p>` },
+      { id: "install", t: "📲 on the Home Screen", h: installHtml }
     );
     if (has("styleFab")) {
       const at = P.findIndex((x) => x.id === "install");
@@ -308,22 +272,20 @@
     }
     if (SS) {
       P.push(
-        { id: "settings", t: "⚙ impostazioni", h: () => `<p>cambia l'aspetto del sito: <b>tema</b> (classico, notte, contrasto), <b>testo</b> (piccolo, normale, grande), <b>meno animazioni</b> e <b>suoni e vibrazione</b>.</p><p class="rm-note">vale solo su questo dispositivo, e finisce nel backup.</p>`, init: initSettings },
-        { id: "pin", t: "🔒 PIN diario", h: () => `<p>con un PIN il <b>diario</b> si apre solo digitandolo. si richiude quando esci dalla scheda o cambi app.</p><p class="rm-note">è un blocco sullo schermo per tenere lontani gli sguardi curiosi, non una cifratura: non protegge da chi sa smanettare con il browser. se lo dimentichi, il codice d'ingresso del sito lo toglie.</p>`, init: initPin },
-        { id: "update", t: "🔄 se non si aggiorna", h: () => `<p>se dopo un aggiornamento vedi ancora la versione vecchia (succede soprattutto su iPhone e iPad):</p><ol><li>chiudi del tutto il sito, o l'app dalla Home (scorri verso l'alto dallo switcher).</li><li>riaprilo, aspetta qualche secondo e richiudilo.</li><li>riaprilo di nuovo: ora dovresti avere la versione nuova.</li></ol><p class="rm-note">il pallino rosso su read-me.exe ti avvisa quando c'è una novità. prima di cancellare i dati del sito fai sempre un 💾 backup.</p>` }
+        { id: "settings", t: "⚙ settings", h: () => `<p>cambia l'aspetto del sito: <b>theme</b> (classic, night, contrast), <b>text</b> (small, normal, large), <b>fewer animations</b> e <b>sounds & haptics</b>.</p><p class="rm-note">applies only on this device, and is included in the backup.</p>`, init: initSettings },
+        { id: "update", t: "🔄 if it won't update", h: () => `<p>if after an update you still see the old version (especially on iPhone/iPad):</p><ol><li>fully close the site or the Home Screen app (swipe up from the app switcher).</li><li>reopen it, wait a few seconds, and close it again.</li><li>open it again — you should have the new version.</li></ol><p class="rm-note">the red dot on read-me.exe means there's news. always make a 💾 backup before clearing site data.</p>` }
       );
-      if (SS.contact.any()) P.push({ id: "contact", t: "✉ scrivimi", h: () => `<p>${esc((SS.contact.cfg().intro) || "vuoi dirmi qualcosa? scegli un messaggio o scrivine uno.")}</p>`, init: initContact });
+      if (SS.contact.any()) P.push({ id: "contact", t: "✉ message me", h: () => `<p>${esc((SS.contact.cfg().intro) || "vuoi dirmi qualcosa? scegli un messaggio o scrivine uno.")}</p>`, init: initContact });
     }
-    P.push({ id: "backup", t: "💾 backup", h: () => `<p>i tuoi dati stanno solo su questo dispositivo. con il backup crei un file da tenere al sicuro (in iCloud, Drive, o mandandotelo): serve se cambi telefono o se il browser cancella i dati.</p><p><b>esporta</b> salva tutto quello che hai nel sito: diario, todo, sites, wishlist style, gallerie, brani e foto aggiunti, impostazioni e PIN. a fine export ti elenca cosa ha salvato, così controlli che ci sia tutto. <b>importa</b> rimette i dati e sovrascrive quelli attuali.</p><p class="rm-note">fai il backup dallo stesso posto in cui usi il sito: su iPhone e iPad Safari e l'icona sulla Home hanno dati separati. se hai tante foto e mp3 il file può pesare parecchio.</p>`, init: initBackup });
-    if (!unseen && SS && (SITE.changelog || []).length) P.push({ id: "news", t: "🆕 novità", h: newsHtml, on: () => { SS.news.markSeen(); paintBadge(); } });
-    P.push({ id: "last", t: "☆ ultime cose", h: () => `<p>nel sito ci sono dei <b>segreti nascosti</b>... prova a toccare tante volte, di fila, le cose in alto vicino al titolo ★</p><p>buon divertimento ♥</p>` });
+    P.push({ id: "backup", t: "💾 backup", h: () => `<p>your data lives only on this device. backup makes a file to keep safe (iCloud, Drive, or send it to yourself) — needed if you switch phones or the browser clears data.</p><p><b>export</b> saves everything on the site: diary, todos, sites, style wishlist, galleries, added tracks and photos, settings and PIN. after export it lists what was saved so you can check. <b>import</b> restores data and overwrites what's currently here.</p><p class="rm-note">back up from the same place you use the site: on iPhone/iPad, Safari and the Home Screen icon have separate data. lots of photos/mp3 can make a large file.</p>`, init: initBackup });
+    if (!unseen && SS && (SITE.changelog || []).length) P.push({ id: "news", t: "🆕 news", h: newsHtml, on: () => { SS.news.markSeen(); paintBadge(); } });
     return P;
   }
 
   /* ================= UI ================= */
   let PAGES = [], page = 0;
   const icon = el("button", "rm-icon");
-  icon.type = "button"; icon.setAttribute("aria-label", "Apri read-me.exe");
+  icon.type = "button"; icon.setAttribute("aria-label", "Open read-me.exe");
   const iconImg = el("span", "rm-icon-img", "📄");
   const badge = el("span", "rm-badge"); badge.hidden = true; badge.setAttribute("aria-hidden", "true");
   iconImg.append(badge);
@@ -337,12 +299,12 @@
   head.append(el("span", "rm-title", "◈ READ-ME.EXE"));
   const headBtns = el("div", "rm-head-btns");
   const mkHead = (txt, label) => { const b = el("button", "rm-close", txt); b.type = "button"; b.setAttribute("aria-label", label); return b; };
-  const setBtn = mkHead("⚙", "Impostazioni"), bkBtn = mkHead("💾", "Backup"), closeBtn = mkHead("✕", "Chiudi");
+  const setBtn = mkHead("⚙", "Settings"), bkBtn = mkHead("💾", "Backup"), closeBtn = mkHead("✕", "Close");
   headBtns.append(setBtn, bkBtn, closeBtn); head.append(headBtns);
   const body = el("div", "rm-body"), dots = el("div", "rm-dots"), foot = el("div", "rm-foot");
-  const prev = el("button", "rm-btn", "◀ INDIETRO"); prev.type = "button";
+  const prev = el("button", "rm-btn", "◀ BACK"); prev.type = "button";
   const count = el("span", "rm-count");
-  const next = el("button", "rm-btn rm-next", "AVANTI ▶"); next.type = "button";
+  const next = el("button", "rm-btn rm-next", "NEXT ▶"); next.type = "button";
   foot.append(prev, count, next);
   win.append(head, el("div", "rm-strip"), body, dots, foot); overlay.append(win);
 
@@ -356,18 +318,18 @@
     body.scrollTop = 0;
     count.textContent = `${page + 1}/${PAGES.length}`;
     prev.disabled = page === 0;
-    next.textContent = page === PAGES.length - 1 ? "FINE ✓" : "AVANTI ▶";
+    next.textContent = page === PAGES.length - 1 ? "DONE ✓" : "NEXT ▶";
     [...dots.children].forEach((d, k) => d.classList.toggle("on", k === page));
   }
   const goTo = (id) => { const i = PAGES.findIndex((p) => p.id === id); if (i >= 0) show(i); };
 
   // mentre il read-me è aperto, nasconde i tasti DAILY MEME e STYLE
-  document.head.append(el("style", "", "body.rm-open #dmFab,body.rm-open #styleFab,body.rm-open #dailyMemeBtn{display:none!important}"));
+  document.head.append(el("style", "", "body.rm-open #dmFab,body.rm-open #styleFab,body.rm-open #dailyMemeBtn,body.rm-open #starMenu{display:none!important}"));
 
   function open(id) {
     PAGES = buildPages();
     dots.innerHTML = "";
-    PAGES.forEach((_, i) => { const d = el("button", "rm-dot"); d.type = "button"; d.setAttribute("aria-label", "Pagina " + (i + 1)); d.addEventListener("click", () => show(i)); dots.append(d); });
+    PAGES.forEach((_, i) => { const d = el("button", "rm-dot"); d.type = "button"; d.setAttribute("aria-label", "Page " + (i + 1)); d.addEventListener("click", () => show(i)); dots.append(d); });
     overlay.hidden = false; document.body.classList.add("rm-open");
     if (id) goTo(id); else show(0);
     closeBtn.focus();
