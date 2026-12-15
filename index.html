@@ -23,6 +23,7 @@
     <link rel="stylesheet" href="style_mori.css" />
     <link rel="stylesheet" href="readme/readme_mori.css?v=7" />
     <link rel="stylesheet" href="extras/extras.css?v=7" />
+    <link rel="stylesheet" href="skin_softsignal.css?v=4" />
   
     <style id="ss-pref-style">
       .modal.hidden { display: none !important; }
@@ -428,10 +429,10 @@
             </div>
 
             <div class="dy-tools">
-              <input type="search" id="dySearch" class="retro-select" placeholder="cerca nel diario..." />
-              <select id="dyMoodFilter" class="retro-select" aria-label="filtra per mood"></select>
+              <button type="button" id="dySearchBtn" class="dy-chip dy-lens" aria-label="cerca nel diario" aria-expanded="false" title="cerca">🔍</button>
               <button type="button" id="dyFavFilter" class="dy-chip" aria-pressed="false">★ preferite</button>
               <button type="button" id="dyBlurBtn" class="dy-chip" aria-pressed="false">👁 privacy</button>
+              <input type="search" id="dySearch" class="retro-select" placeholder="cerca nel diario..." hidden />
             </div>
 
             <div id="diaryEntries" class="diary-entries"></div>
@@ -918,7 +919,7 @@
     <script src="https://accounts.google.com/gsi/client" async defer></script>
     <script src="config.js"></script>
     <script src="site-config.js?v=7"></script>
-    <script src="star-features.js"></script>
+    <script src="star-features.js?v=3"></script>
     <script src="extras/extras.js?v=7"></script>
     <script src="readme/readme.js?v=7"></script>
     <script src="diario-foto.js"></script>
@@ -1647,6 +1648,21 @@
             render();
           });
         render();
+      })();
+    </script>
+
+    <script>
+      (() => {
+        const b = document.getElementById("dySearchBtn"), i = document.getElementById("dySearch");
+        if (!b || !i) return;
+        b.addEventListener("click", () => {
+          const open = i.hidden;
+          i.hidden = !open;
+          b.setAttribute("aria-expanded", String(open));
+          b.classList.toggle("on", open);
+          if (open) i.focus();
+          else if (i.value) { i.value = ""; i.dispatchEvent(new Event("input", { bubbles: true })); }
+        });
       })();
     </script>
 

@@ -1,16 +1,16 @@
 /* READ-ME.EXE — icona in basso a sinistra + mini tutorial (tema MORI (viola + verde acqua)) */
 :root {
-  --rm-accent: #a98bec;
+  --rm-accent: #b79df0;
   --rm-soft: #d9c8fb;
   --rm-ink: #2a2147;
   --rm-ink-soft: #5d5580;
   --rm-border: #3b2f63;
-  --rm-panel: #eceee9;
+  --rm-panel: #ebebdc;
   --rm-tint: #ece3ff;
   --rm-bold: #6e4fc4;
   --rm-overlay: rgba(25, 15, 50, 0.6);
-  --rm-strip: repeating-linear-gradient(135deg, #22b3a0 0 8px, #a98bec 8px 16px);
-  --rm-next-bg: #22b3a0;
+  --rm-strip: repeating-linear-gradient(135deg, #1f7a6e 0 8px, #a98bec 8px 16px);
+  --rm-next-bg: #1f7a6e;
   --rm-next-color: #ffffff;
   --rm-next-shadow: none;
   --rm-next-weight: 700;

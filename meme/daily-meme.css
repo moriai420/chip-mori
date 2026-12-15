@@ -1,5 +1,5 @@
 /* DAILY MEME — tema MORI (viola + verde acqua) */
-:root { --panel:#eceee9; --ink:#2a2147; --border:#3b2f63; --pink:#a98bec; --green:#22b3a0; --lcd:#22b3a0; --lcdt:#ffffff; --lcd-hi:#fff1a6; --lcd-fill:var(--lcd); --soft-bg:#fbf8ff; --tint:#ece3ff; --muted:#5d5580; --green-text:#ffffff; --green-shadow:none; }
+:root { --panel:#ebebdc; --ink:#2a2147; --border:#3b2f63; --pink:#b79df0; --green:#1f7a6e; --lcd:#1b6b60; --lcdt:#d9fbef; --lcd-hi:#fff1a6; --lcd-fill:var(--lcd); --soft-bg:#fbf8ff; --tint:#ece3ff; --muted:#5d5580; --green-text:#ffffff; --green-shadow:none; }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: transparent; }
 body { padding: 6px; display: flex; justify-content: center; font-family: "JetBrains Mono", monospace; font-weight: 300; color: var(--ink); }

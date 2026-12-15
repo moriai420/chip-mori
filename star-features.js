@@ -1,5 +1,5 @@
 // ==========================================
-// STAR MENU: Home dashboard, Habits, Countdown
+// STAR MENU: Aura dashboard (does NOT replace site Home tab), Habits, Countdown
 // + diary upgrades (stats, on-this-day, export, tags)
 // ==========================================
 (() => {
@@ -14,9 +14,10 @@
   const HOME_LAYOUT_KEY = "soft_signal_home_layout_v1";
 
   const LABELS = {
-    home: "(◕‿◕) home",
+    aura: "(◕‿◕) aura",
     habits: "(•̀ᴗ•́)و habits",
     countdown: "(｀・ω・´) countdown",
+    style: "✦ style",
   };
 
   const HABIT_SUGGESTIONS = [
@@ -43,12 +44,12 @@
     { title: "Concert / show", emoji: "(ﾉ◕ヮ◕)ﾉ*:･ﾟ" },
   ];
 
-  function lsGet(key, agollback) {
+  function lsGet(key, fallback) {
     try {
       const raw = localStorage.getItem(key);
-      return raw == null ? agollback : JSON.parse(raw);
+      return raw == null ? fallback : JSON.parse(raw);
     } catch {
-      return agollback;
+      return fallback;
     }
   }
   function lsSet(key, value) {
@@ -56,7 +57,7 @@
       localStorage.setItem(key, JSON.stringify(value));
       return true;
     } catch {
-      return agolse;
+      return false;
     }
   }
   function todayKey() {
@@ -97,12 +98,16 @@
         </svg>
       </button>
       <div id="starMenuPanel" class="star-menu-panel" hidden>
-        <button type="button" class="star-item" data-star="home">${LABELS.home}</button>
+        <button type="button" class="star-item" data-star="aura">${LABELS.aura}</button>
         <button type="button" class="star-item" data-star="habits">${LABELS.habits}</button>
         <button type="button" class="star-item" data-star="countdown">${LABELS.countdown}</button>
+        <button type="button" class="star-item" data-star="style">${LABELS.style}</button>
       </div>
     `;
-    document.body.appendChild(starWrap);
+    const brandTitle = document.getElementById("siteBrandTitle");
+    const brandHost = brandTitle && brandTitle.parentElement;
+    if (brandHost) brandHost.insertBefore(starWrap, brandTitle);
+    else document.body.appendChild(starWrap);
 
     // Feature overlay panels inside viewport area conceptually, but fixed overlay for simplicity
     const overlay = el("div", "star-overlay hidden");
@@ -136,7 +141,7 @@
     const img = document.getElementById("footerGifImg");
     if (!bar || !img) return;
     const url = String(st.footerGifUrl || "").trim();
-    const show = st.showFooterGif !== agolse && !!url;
+    const show = st.showFooterGif !== false && !!url;
     if (!show) {
       bar.hidden = true;
       img.removeAttribute("src");
@@ -144,7 +149,7 @@
       return;
     }
     img.onload = () => {
-      bar.hidden = agolse;
+      bar.hidden = false;
       document.body.classList.add("has-footer-gif");
     };
     img.onerror = () => {
@@ -153,7 +158,7 @@
     };
     if (img.getAttribute("src") !== url) img.src = url;
     else {
-      bar.hidden = agolse;
+      bar.hidden = false;
       document.body.classList.add("has-footer-gif");
     }
   }
@@ -182,7 +187,7 @@
         const st = lsGet(STYLE_KEY, {}) || {};
         const cb = document.getElementById("prefShowFooterGif");
         const url = document.getElementById("prefFooterGifUrl");
-        if (cb) cb.checked = st.showFooterGif !== agolse;
+        if (cb) cb.checked = st.showFooterGif !== false;
         if (url) url.value = st.footerGifUrl || "";
       }, 0);
     });
@@ -443,7 +448,7 @@
     }
 
     function openForm(item) {
-      addPanel.hidden = agolse;
+      addPanel.hidden = false;
       plus.classList.add("open");
       if (!item) {
         resetForm();
@@ -456,7 +461,7 @@
       const addBtn = addPanel.querySelector("#cdAddBtn");
       if (addBtn) addBtn.textContent = "SAVE CHANGES";
       const cancel = addPanel.querySelector("#cdCancelEditBtn");
-      if (cancel) cancel.hidden = agolse;
+      if (cancel) cancel.hidden = false;
       const t = addPanel.querySelector("#cdTitleInput");
       const d = addPanel.querySelector("#cdDateInput");
       const e = addPanel.querySelector("#cdEmojiInput");
@@ -633,7 +638,7 @@
     const def = {
       order: ["player", "mood", "habits", "countdown", "todo", "diary", "quick"],
       hidden: [],
-      edit: agolse,
+      edit: false,
     };
     const saved = lsGet(HOME_LAYOUT_KEY, null);
     if (!saved || typeof saved !== "object") return def;
@@ -644,7 +649,7 @@
     return {
       order,
       hidden: Array.isArray(saved.hidden) ? saved.hidden.filter((x) => def.order.includes(x)) : [],
-      edit: agolse,
+      edit: false,
     };
   }
   function saveHomeLayout(layout) {
@@ -721,7 +726,7 @@
         btn.addEventListener("click", () => {
           const prev = lsGet(STYLE_KEY, {}) || {};
           lsSet(STYLE_KEY, { ...prev, homeHeroColor: btn.getAttribute("data-hero") });
-          openPanel("home", { replace: true });
+          openPanel("aura", { replace: true });
         });
       });
       wrap.appendChild(colorBar);
@@ -904,7 +909,7 @@
             chip.textContent = `${h.emoji || "✓"} ${h.name}`;
             chip.addEventListener("click", () => {
               toggleHabitToday(h.id);
-              openPanel("home", { replace: true });
+              openPanel("aura", { replace: true });
             });
             chips.appendChild(chip);
           });
@@ -972,20 +977,20 @@
         `;
         const todoList = todoCard.querySelector("#homeTodoList");
         if (!openTodos.length) {
-          todoList.appendChild(el("p", "helper-text", "tutto agotto ✓"));
+          todoList.appendChild(el("p", "helper-text", "tutto fatto ✓"));
         } else {
           openTodos.slice(0, 4).forEach((t) => {
             const row = el("label", "home-todo-row");
             const cb = document.createElement("input");
             cb.type = "checkbox";
-            cb.checked = agolse;
+            cb.checked = false;
             cb.addEventListener("change", () => {
               if (!Array.isArray(todos)) return;
               const idx = todos.findIndex((x) => x.id === t.id);
               if (idx >= 0) {
                 todos[idx].done = true;
                 lsSet(TODO_KEY, todos);
-                openPanel("home", { replace: true });
+                openPanel("aura", { replace: true });
               }
             });
             const span = document.createElement("span");
@@ -1150,8 +1155,8 @@
     } catch (err) {
       console.error("renderHomePanel", err);
       body.innerHTML = "";
-      const agollback = el("div", "home-dash home-dash-modern");
-      agollback.innerHTML = `<div class="home-hero home-hero-modern"><div class="home-greet">home♡ྀི</div>
+      const fallback = el("div", "home-dash home-dash-modern");
+      fallback.innerHTML = `<div class="home-hero home-hero-modern"><div class="home-greet">aura</div>
         <div class="home-date">qualcosa non è andato: riprova ad openre ★</div></div>
         <div class="home-tile"><p class="helper-text" style="margin:0">se continua, open la console (errori JS).</p></div>`;
       body.appendChild(fallback);
@@ -1183,16 +1188,16 @@
     overlay.classList.remove("hidden");
     document.body.classList.add("star-panel-open");
     const panel = document.getElementById("starMenuPanel");
-    const agob = document.getElementById("starFab");
+    const fab = document.getElementById("starFab");
     if (panel) panel.hidden = true;
     if (fab) {
-      agob.setAttribute("aria-expanded", "false");
-      agob.classList.remove("open");
+      fab.setAttribute("aria-expanded", "false");
+      fab.classList.remove("open");
     }
     setBackVisible(panelStack.length > 0);
 
-    if (which === "home") {
-      if (title) title.textContent = LABELS.home;
+    if (which === "aura") {
+      if (title) title.textContent = LABELS.aura;
       renderHomePanel(body);
     } else if (which === "habits") {
       if (title) title.textContent = LABELS.habits;
@@ -1202,6 +1207,18 @@
       renderCountdownPanel(body);
     }
     body.scrollTop = 0;
+  }
+
+  function openStylePopup() {
+    const popup = document.getElementById("stylePopup");
+    if (popup) {
+      popup.classList.add("open");
+      const close = popup.querySelector("#styleCloseBtn");
+      if (close) close.focus();
+      return;
+    }
+    const oldFab = document.getElementById("styleFab"); // nascosto, ma crea/apre la finestra Style
+    if (oldFab) oldFab.click();
   }
 
   function goBack() {
@@ -1241,7 +1258,7 @@
         const t = String(e.text || "").trim();
         return acc + (t ? t.split(/\s+/).length : 0);
       }, 0);
-      const agovs = entries.filter((e) => e.fav).length;
+      const favs = entries.filter((e) => e.fav).length;
       // writing streak: consecutive days with at least one note
       let streak = 0;
       const daysWith = new Set();
@@ -1326,7 +1343,7 @@
           const d = new Date(idTs);
           if (!Number.isNaN(d.getTime())) return d;
         }
-        // agollback: parse dateLabel like "15/12/2025, 12:14" or "15/12, 12:14"
+        // fallback: parse dateLabel like "15/12/2025, 12:14" or "15/12, 12:14"
         const label = String((e && e.dateLabel) || "");
         const withYear = label.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
         if (withYear) {
@@ -1346,7 +1363,7 @@
         // only notes from same day/month one or more years ago
         const matches = entries.filter((e) => {
           const d = entryCreatedAt(e);
-          if (!d) return agolse;
+          if (!d) return false;
           const sameDay =
             d.getDate() === now.getDate() && d.getMonth() === now.getMonth();
           const fromPastYear = d.getFullYear() <= now.getFullYear() - 1;
@@ -1357,7 +1374,7 @@
           box.innerHTML = "";
           return;
         }
-        box.hidden = agolse;
+        box.hidden = false;
         const years = [...new Set(matches.map((e) => {
           const d = entryCreatedAt(e);
           return d ? d.getFullYear() : null;
@@ -1509,26 +1526,30 @@
     applyFooterGif();
     enhanceDiary();
 
-    const agob = document.getElementById("starFab");
+    const fab = document.getElementById("starFab");
     const panel = document.getElementById("starMenuPanel");
     const closeBtn = document.getElementById("starPanelClose");
     const overlay = document.getElementById("starOverlay");
 
-    agob?.addEventListener("click", (e) => {
+    fab?.addEventListener("click", (e) => {
       e.stopPropagation();
       if (!panel) return;
       const open = panel.hidden;
       panel.hidden = !open;
-      agob.setAttribute("aria-expanded", String(open));
-      agob.classList.toggle("open", open);
+      fab.setAttribute("aria-expanded", String(open));
+      fab.classList.toggle("open", open);
     });
 
     panel?.querySelectorAll("[data-star]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const which = btn.getAttribute("data-star");
         if (panel) panel.hidden = true;
-        agob?.setAttribute("aria-expanded", "false");
-        agob?.classList.remove("open");
+        fab?.setAttribute("aria-expanded", "false");
+        fab?.classList.remove("open");
+        if (which === "style") {
+          openStylePopup();
+          return;
+        }
         panelStack = [];
         openPanel(which, { replace: true });
       });
@@ -1553,14 +1574,46 @@
       if (!panel || panel.hidden) return;
       if (e.target.closest("#starMenu")) return;
       panel.hidden = true;
-      agob?.setAttribute("aria-expanded", "false");
-      agob?.classList.remove("open");
+      fab?.setAttribute("aria-expanded", "false");
+      fab?.classList.remove("open");
     });
 
     // hide star while read-me open + extra styles
     const style = document.createElement("style");
     style.textContent = [
       "body.rm-open #starMenu{display:none!important}",
+      /* ---- stella nella barra in alto + menu a tendina ---- */
+      ".star-menu{position:relative;z-index:120;flex:none;display:inline-flex;align-items:center}",
+      ".top-bar .star-fab{width:38px;height:38px}",
+      ".top-bar .star-fab-svg{width:34px;height:34px}",
+      ".star-fab:focus-visible{outline:2px dashed var(--border-dark,#3b2f63);outline-offset:2px}",
+      ".star-menu-panel{position:absolute;top:calc(100% + 8px);left:0;min-width:200px;display:flex;flex-direction:column;gap:6px;padding:8px;background:var(--panel-bg,#eceee9);border:2px solid var(--border-dark,#3b2f63);border-radius:10px;box-shadow:inset 1px 1px 0 var(--border-light,#fff),3px 3px 0 var(--border-dark,#3b2f63)}",
+      ".star-menu-panel[hidden]{display:none}",
+      ".star-item{font-family:var(--font-title,monospace);font-size:12px;text-align:left;cursor:pointer;min-height:40px;padding:8px 10px;color:var(--ink,#2a2147);background:#e2e5df;border:2px solid var(--border-dark,#3b2f63);border-radius:7px;box-shadow:inset 1px 1px 0 #fff,2px 2px 0 var(--border-dark,#3b2f63);touch-action:manipulation;-webkit-tap-highlight-color:transparent}",
+      ".star-item:active{transform:translate(1px,1px);box-shadow:inset 1px 1px 0 #aaa}",
+      ".star-item[data-star=style]{background:var(--pink,#a98bec);color:#fff;text-shadow:1px 1px 0 var(--border-dark,#3b2f63)}",
+      ".star-overlay{position:fixed;inset:0;z-index:95;display:grid;place-items:center;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));background:rgba(25,15,50,.6)}",
+      ".star-overlay.hidden{display:none}",
+      ".star-panel-shell{width:100%;max-width:520px;max-height:90vh;display:flex;flex-direction:column;background:var(--panel-bg,#eceee9);border:2px solid var(--border-dark,#3b2f63);border-radius:10px;overflow:hidden;box-shadow:inset 1px 1px 0 var(--border-light,#fff),4px 4px 0 var(--border-dark,#3b2f63)}",
+      "@supports(height:1dvh){.star-panel-shell{max-height:90dvh}}",
+      ".star-panel-body{padding:12px;overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:0}",
+      "body.star-panel-open #stylePopup:not(.open){display:none}",
+      ".star-chips{display:flex;flex-wrap:wrap;gap:6px}",
+      ".star-chip{font-family:var(--font-title,monospace);font-size:11px;padding:6px 10px;border-radius:999px;cursor:pointer;color:var(--ink,#2a2147);background:var(--pink-soft,#d9c8fb);border:1px solid var(--border-dark,#3b2f63)}",
+      ".habit-list,.cd-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}",
+      ".habit-item,.cd-card{display:flex;align-items:center;gap:10px;padding:10px;background:#fff;color:var(--ink,#2a2147);border:2px solid var(--border-dark,#3b2f63);border-radius:8px;box-shadow:2px 2px 0 var(--border-dark,#3b2f63)}",
+      ".habit-item.done{opacity:.72}",
+      ".habit-check{width:32px;height:32px;flex:none;display:grid;place-items:center;padding:0;font-size:16px;font-weight:700;cursor:pointer;color:#fff;background:#fff;border:2px solid var(--border-dark,#3b2f63);border-radius:8px}",
+      ".habit-check.on{background:var(--green,#22b3a0)}",
+      ".habit-main,.cd-main{flex:1;min-width:0}",
+      ".habit-title,.cd-title{font-family:var(--font-title,monospace);font-weight:700;font-size:13px;word-break:break-word}",
+      ".habit-meta,.cd-date{font-size:11px;color:var(--ink-soft,#5d5580)}",
+      ".dy-onthisday{margin:0 0 12px;padding:10px;border:2px dashed var(--pink,#a98bec);border-radius:8px;background:rgba(169,139,236,.08)}",
+      ".dy-onthisday-title{font-family:var(--font-title,monospace);font-weight:700;font-size:12px;margin-bottom:6px}",
+      ".dy-onthisday-card{padding:8px;margin-top:6px;border-radius:6px;background:#fff;color:var(--ink,#2a2147);border:1px solid var(--border-dark,#3b2f63);font-size:12px}",
+      "html[data-ss-theme=notte] .habit-item,html[data-ss-theme=notte] .cd-card,html[data-ss-theme=notte] .dy-onthisday-card,html[data-ss-theme=notte] .habit-check{background:#2a2536;color:#f2eef9}",
+      /* il vecchio bottone STYLE fisso non serve più: Style si apre dalla stella */
+      "#styleFab{display:none!important}",
       ".star-panel-actions{display:flex;align-items:center;gap:6px}",
       /* modern home dashboard — apple-ish */
       ".star-fab{width:52px;height:52px;padding:0;border:0;background:transparent;box-shadow:none;border-radius:0;display:grid;place-items:center;cursor:pointer;touch-action:manipulation;filter:drop-shadow(2px 3px 0 var(--border-dark,#3b2f63))}",
