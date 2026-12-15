@@ -8,8 +8,6 @@
   const HABITS_KEY = "soft_signal_habits_v1";
   const HABIT_LOG_KEY = "soft_signal_habit_log_v1";
   const COUNTDOWN_KEY = "soft_signal_countdowns_v1";
-  const DIARY_KEY = "soft_signal_diary_entries_v1";
-  const TODO_KEY = "soft_signal_todos_v1";
   const STYLE_KEY = "soft_signal_style_v1";
   const HOME_LAYOUT_KEY = "soft_signal_home_layout_v1";
 

@@ -118,7 +118,7 @@
     ["Nota (opzionale)...", "メモ（任意）…"],
     ["Pulisci completati", "完了を消去"],
     ["Esporta .ics", ".ics を書き出し"],
-    ["APRI NOTION CALENDAR", "open notion calendar"],
+    ["APRI NOTION CALENDAR", "open notion calendarop"],
 
     // ── BOX: SITI ──
     ["nessun sito salvato. premi + per aggiungerne uno ♥", "サイト未登録。+ で追加してね ♥"],
