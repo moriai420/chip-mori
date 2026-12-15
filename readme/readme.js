@@ -1,5 +1,5 @@
 // READ-ME.EXE: icona in basso a sinistra con il tutorial e gli strumenti del sito.
-// Pagine: tutorial, novità, impostazioni, PIN diario, offline, scrivimi, backup.
+// Pagine: tutorial, novità, impostazioni, PIN diario, scrivimi, backup.
 // Si configura da site-config.js (window.SITE) e usa extras/extras.js (window.SS).
 // File condiviso da tutti i siti: per toglierlo basta cancellare readme/ e le righe in index.html.
 (() => {
@@ -192,7 +192,7 @@
     });
   }
 
-  /* ================= PAGINE EXTRA (impostazioni, PIN, offline, scrivimi) ================= */
+  /* ================= PAGINE EXTRA (impostazioni, PIN, scrivimi) ================= */
   const seg = (opts, current, onChange) => {
     const w = el("div", "rm-seg");
     opts.forEach((o) => {
@@ -254,29 +254,6 @@
     draw(); root.append(box);
   }
 
-  function initOffline(root) {
-    const box = el("div", "rm-actions");
-    const st = el("p", "rm-status"); st.setAttribute("role", "status");
-    if (!SS.offline.supported()) { st.textContent = "l'uso offline non è disponibile qui (serve il sito online su https e un browser recente)."; root.append(st); return; }
-    const go = el("button", "rm-btn rm-accent rm-wide", "⬇ SALVA TUTTO OFFLINE"); go.type = "button";
-    const clr = el("button", "rm-btn rm-wide", "LIBERA SPAZIO"); clr.type = "button";
-    const paint = async () => { const n = await SS.offline.count(), u = await SS.offline.usage(); st.className = "rm-status"; st.textContent = n ? `salvati sul dispositivo: ${n} file (il sito occupa circa ${mb(u)} MB).` : "ancora nessun file salvato per l'uso offline."; };
-    go.addEventListener("click", async () => {
-      go.disabled = true; st.className = "rm-status"; st.textContent = "scarico...";
-      try {
-        await SS.offline.save((done, total) => {
-          st.textContent = `scarico... ${Math.round(done / Math.max(1, total) * 100)}% (${done}/${total})`;
-        });
-        await paint();
-        st.className = "rm-status rm-ok";
-        st.textContent = (st.textContent || "") + " ✓";
-      } catch { st.className = "rm-status rm-err"; st.textContent = "non sono riuscita a salvare. riprova con il sito aperto online."; }
-      go.disabled = false;
-    });
-    clr.addEventListener("click", async () => { await SS.offline.clear(); await paint(); });
-    box.append(go, clr, st); root.append(box); paint();
-  }
-
   function initContact(root) {
     const c = SS.contact.cfg(), box = el("div", "rm-actions");
     const ta = el("textarea", "rm-input"); ta.placeholder = "scrivi un messaggio (o scegli uno veloce)"; ta.maxLength = 500;
@@ -302,7 +279,7 @@
     const ios = `<p><b>iPhone / iPad (Safari)</b></p><ol><li>apri il sito in <b>Safari</b> (non dentro un'altra app).</li><li>tocca <b>Condividi</b> (il quadrato con la freccia in su: su iPhone è in basso, su iPad in alto a destra).</li><li>scorri e tocca <b>Aggiungi alla schermata Home</b>.</li><li>tocca <b>Aggiungi</b>. l'icona compare tra le tue app.</li></ol>`;
     const and = `<p><b>Android (Chrome)</b></p><ol><li>apri il sito con <b>Chrome</b>.</li><li>tocca i <b>tre puntini</b> in alto a destra.</li><li>scegli <b>Installa app</b> (o <b>Aggiungi a schermata Home</b>) e conferma.</li></ol>`;
     return `<p>così il sito si apre a schermo intero, come un'app, con la sua icona nella schermata Home.</p>` + (isAndroid ? and + ios : ios + and)
-      + `<p class="rm-note">su iPhone/iPad aiuta anche a non perdere i dati salvati. dopo l'installazione, apri sempre il sito da quell'icona.</p>`;
+      + `<p class="rm-note">su iPhone/iPad aiuta anche a non perdere i dati salvati: il browser può cancellare i dati dei siti che non apri per tanto tempo, ma non quelli di un sito aggiunto alla Home. dopo l'installazione, apri sempre il sito da quell'icona.</p>`;
   };
   const newsHtml = () => {
     const list = SS ? SS.news.entries(3) : [];
@@ -333,7 +310,6 @@
       P.push(
         { id: "settings", t: "⚙ impostazioni", h: () => `<p>cambia l'aspetto del sito: <b>tema</b> (classico, notte, contrasto), <b>testo</b> (piccolo, normale, grande), <b>meno animazioni</b> e <b>suoni e vibrazione</b>.</p><p class="rm-note">vale solo su questo dispositivo, e finisce nel backup.</p>`, init: initSettings },
         { id: "pin", t: "🔒 PIN diario", h: () => `<p>con un PIN il <b>diario</b> si apre solo digitandolo. si richiude quando esci dalla scheda o cambi app.</p><p class="rm-note">è un blocco sullo schermo per tenere lontani gli sguardi curiosi, non una cifratura: non protegge da chi sa smanettare con il browser. se lo dimentichi, il codice d'ingresso del sito lo toglie.</p>`, init: initPin },
-        { id: "offline", t: "📴 uso offline", h: () => `<p>salva sul dispositivo foto, copertine e brani del sito, così funziona anche senza internet. serve farlo una volta, con la rete.</p><p class="rm-note">i file che aggiungi tu (mp3, foto) sono già sul dispositivo. su iPhone/iPad il browser può cancellare i dati dei siti che non apri per tanto tempo: l'icona sulla schermata Home aiuta.</p>`, init: initOffline },
         { id: "update", t: "🔄 se non si aggiorna", h: () => `<p>se dopo un aggiornamento vedi ancora la versione vecchia (succede soprattutto su iPhone e iPad):</p><ol><li>chiudi del tutto il sito, o l'app dalla Home (scorri verso l'alto dallo switcher).</li><li>riaprilo, aspetta qualche secondo e richiudilo.</li><li>riaprilo di nuovo: ora dovresti avere la versione nuova.</li></ol><p class="rm-note">il pallino rosso su read-me.exe ti avvisa quando c'è una novità. prima di cancellare i dati del sito fai sempre un 💾 backup.</p>` }
       );
       if (SS.contact.any()) P.push({ id: "contact", t: "✉ scrivimi", h: () => `<p>${esc((SS.contact.cfg().intro) || "vuoi dirmi qualcosa? scegli un messaggio o scrivine uno.")}</p>`, init: initContact });

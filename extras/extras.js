@@ -1,5 +1,5 @@
 // EXTRAS // logica comune a tutti i siti: impostazioni (tema, testo grande, meno animazioni, suoni),
-// PIN del diario, uso offline, "scrivimi", novità. Si configura da site-config.js (window.SITE).
+// PIN del diario, "scrivimi", novità. Si configura da site-config.js (window.SITE).
 // Espone window.SS, usato da readme/readme.js per disegnare le pagine.
 (() => {
   "use strict";
@@ -198,30 +198,20 @@
     return { sync, unlockNow() { unlocked = true; sync(); } };
   }
 
-  /* ================= OFFLINE ================= */
-  const ASSETS_CACHE = "ss-" + (SITE.id || "site") + "-assets";
-  const offline = {
-    supported: () => "serviceWorker" in navigator && "caches" in window && /^https?:$/.test(location.protocol),
-    async count() { try { return (await (await caches.open(ASSETS_CACHE)).keys()).length; } catch { return 0; } },
-    async usage() { try { return (await navigator.storage.estimate()).usage || 0; } catch { return 0; } },
-    async save(onProgress) {
-      const reg = await navigator.serviceWorker.ready;
-      if (!reg.active) throw new Error("sw");
-      try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch {}
-      const urls = (SITE.offlineAssets || []).map((u) => new URL(u, location.href).href);
-      return new Promise((res, rej) => {
-        const ch = new MessageChannel();
-        const t = setTimeout(() => rej(new Error("timeout")), 10 * 60 * 1000);
-        ch.port1.onmessage = (e) => {
-          const d = e.data || {};
-          if (d.type === "progress" && onProgress) onProgress(d.done, d.total, d.failed);
-          if (d.type === "done") { clearTimeout(t); res(d); }
-        };
-        reg.active.postMessage({ type: "cache-urls", urls }, [ch.port2]);
-      });
-    },
-    async clear() { try { await caches.delete(ASSETS_CACHE); } catch {} },
-  };
+  /* ================= DATI AL SICURO =================
+     1) chiede al browser di NON cancellare i dati del sito (localStorage e IndexedDB) quando non lo apri da tanto.
+        Su iPhone/iPad e' il sito aggiunto alla schermata Home a essere protetto davvero.
+     2) la funzione offline e' stata tolta: se in passato era stato installato un service worker o una cache,
+        qui li togliamo, cosi' non restano pagine vecchie. Non tocca i dati del sito. */
+  (function keepData() {
+    const ask = () => { try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch {} };
+    ask();
+    window.addEventListener("pointerdown", ask, { once: true, passive: true });
+    try {
+      if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistrations().then((rs) => rs.forEach((r) => r.unregister())).catch(() => {});
+      if ("caches" in window) caches.keys().then((ks) => ks.forEach((k) => caches.delete(k))).catch(() => {});
+    } catch {}
+  })();
 
   /* ================= SCRIVIMI ================= */
   const contact = {
@@ -243,7 +233,7 @@
     entries(n = 3) { return (SITE.changelog || []).slice().sort((a, b) => b.v - a.v).slice(0, n); },
   };
 
-  const SS = { site: SITE, settings, pin, offline, contact, news, lock: null };
+  const SS = { site: SITE, settings, pin, contact, news, lock: null };
   window.SS = SS;
   const boot = () => { SS.lock = initLock(); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
