@@ -21,5 +21,3 @@ window.DAILY_MEME_CONFIG = {
   // se true, il meme cambia ogni giorno in ordine; se false e' casuale a ogni apertura
   DAILY: true
 };
-
-
