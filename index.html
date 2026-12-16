@@ -378,66 +378,67 @@
           </div>
         </section>
 
-        <!-- 5. SECRET DIARY (SEMPRE VISIBILE + MODIFICA + FOTO + ELIMINA) -->
-        <section id="tab-diary" class="panel">
-          <div class="window-header">
-            <span class="win-title">✎ PRIVATE_DIARY.LOG</span>
-            <span class="win-tag">SAVED</span>
-          </div>
-          <div class="panel-body">
-            <p class="helper-text">
-              Resta salvato qui sul dispositivo e puoi modificare o eliminare qualsiasi nota quando vuoi.
-            </p>
+       <!-- 5. SECRET DIARY (SEMPRE VISIBILE + MODIFICA + FOTO + ELIMINA) -->
+<section id="tab-diary" class="panel">
+  <div class="window-header">
+    <span class="win-title">✎ PRIVATE_DIARY.LOG</span>
+    <span class="win-tag">SAVED</span>
+  </div>
+  <div class="panel-body">
+    <p class="helper-text">
+      Resta salvato qui sul dispositivo e puoi modificare o eliminare qualsiasi nota quando vuoi.
+    </p>
 
-            <div id="dyStats" class="dy-stats"></div>
+    <div id="dyStats" class="dy-stats"></div>
 
-            <div class="diary-form dy-compose">
-              <div class="dy-compose-head">
-                <span id="dyToday" class="dy-today"></span>
-                <button type="button" id="dyPromptBtn" class="dy-chip">✦ spunto</button>
-              </div>
-              <div class="mood-row">
-                <label for="diaryMood">mood:</label>
-                <select id="diaryMood" class="retro-select">
-                  <option value="φ(*￣0￣) chill bro">φ(*￣0￣) chill bro</option>
-                  <option value="^_^ happy">^_^ happy</option>
-                  <option value="(´。＿。｀) overthinker">(´。＿。｀) overthinker</option>
-                  <option value="(╬▔皿▔)╯ POWER">(╬▔皿▔)╯ POWER</option>
-                  <option value="(￣_￣|||) tired">(￣_￣|||) tired</option>
-                </select>
-              </div>
-              <input
-                type="text"
-                id="diaryTitle"
-                class="retro-select"
-                maxlength="60"
-                placeholder="titolo (facoltativo)"
-              />
-              <textarea
-                id="diaryInput"
-                rows="5"
-                class="retro-textarea dy-paper"
-                placeholder="scrivi qui quello che ti va..."
-              ></textarea>
+    <div class="diary-form dy-compose">
+      <div class="dy-compose-head">
+        <span id="dyToday" class="dy-today"></span>
+        <button type="button" id="dyPromptBtn" class="dy-chip">✦ spunto</button>
+      </div>
+      <div class="mood-row">
+        <label for="diaryMood">mood:</label>
+        <select id="diaryMood" class="retro-select">
+          <option value="φ(*￣0￣) chill bro">φ(*￣0￣) chill bro</option>
+          <option value="^_^ happy">^_^ happy</option>
+          <option value="(´。＿。｀) overthinker">(´。＿。｀) overthinker</option>
+          <option value="(╬▔皿▔)╯ POWER">(╬▔皿▔)╯ POWER</option>
+          <option value="(￣_￣|||) tired">(￣_￣|||) tired</option>
+        </select>
+      </div>
+      <input
+        type="text"
+        id="diaryTitle"
+        class="retro-select"
+        maxlength="60"
+        placeholder="titolo (facoltativo)"
+      />
+      <textarea
+        id="diaryInput"
+        rows="5"
+        class="retro-textarea dy-paper"
+        placeholder="scrivi qui quello che ti va..."
+      ></textarea>
 
-              <div class="dy-count"><span id="dyCount">0 parole</span><span id="dyDraft"></span></div>
-              <div class="diary-actions">
-                <button type="button" id="saveDiaryBtn" class="retro-btn green-accent">salva nota</button>
-                <button type="button" id="dyCancelBtn" class="retro-btn" hidden>annulla</button>
-                <button type="button" id="exportDiaryBtn" class="retro-btn pink-accent">esporta .txt</button>
-              </div>
-            </div>
+      <div class="dy-count"><span id="dyCount">0 parole</span><span id="dyDraft"></span></div>
+      <div class="diary-actions">
+        <button type="button" id="saveDiaryBtn" class="retro-btn green-accent">salva nota</button>
+        <button type="button" id="dyCancelBtn" class="retro-btn" hidden>annulla</button>
+        <button type="button" id="exportDiaryBtn" class="retro-btn pink-accent">esporta .txt</button>
+      </div>
+    </div>
 
-            <div class="dy-tools">
-              <button type="button" id="dySearchBtn" class="dy-chip dy-lens" aria-label="cerca nel diario" aria-expanded="false" title="cerca">🔍</button>
-              <button type="button" id="dyFavFilter" class="dy-chip" aria-pressed="false">★ preferite</button>
-              <button type="button" id="dyBlurBtn" class="dy-chip" aria-pressed="false">👁 privacy</button>
-              <input type="search" id="dySearch" class="retro-select" placeholder="cerca nel diario..." hidden />
-            </div>
+    <div class="dy-tools">
+      <button type="button" id="dySearchBtn" class="dy-chip dy-lens" aria-label="cerca nel diario" aria-expanded="false" title="cerca">🔍</button>
+      <button type="button" id="dyFavFilter" class="dy-chip" aria-pressed="false">★ preferite</button>
+      <button type="button" id="dyBlurBtn" class="dy-chip" aria-pressed="false">👁 privacy</button>
+      <input type="search" id="dySearch" class="retro-select" placeholder="cerca nel diario..." hidden />
+    </div>
 
-            <div id="diaryEntries" class="diary-entries"></div>
-          </div>
-        </section>
+    <div id="diaryEntries" class="diary-entries"></div>
+  </div>
+</section>
+
 
         <!-- 6. BOX (STRUMENTI UTILI) -->
         <section id="tab-box" class="panel">
@@ -1579,12 +1580,12 @@
     <script src="https://accounts.google.com/gsi/client" async defer></script>
     <script src="config.js"></script>
     <script src="site-config.js?v=7"></script>
-    <script src="star-features.js?v=13"></script>
+    <script src="star-features.js?v=17"></script>
     <script src="wishlist.js?v=3"></script>
     <script src="extras/extras.js?v=7"></script>
     <script src="readme/readme.js?v=9"></script>
     <script src="diario-foto.js"></script>
-    <script src="app_mori.js"></script>
+    <script src="app_mori.js?v=2"></script>
     <script src="ui-ja.js"></script>
     <script src="suonerie_mori.js"></script>
     <script src="tutorialjs?v=2"></script>

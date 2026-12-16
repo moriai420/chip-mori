@@ -645,6 +645,9 @@
 
   function openStylePopup() {
     // la wishlist è un pannello senza scheda nel menu in alto: lo attivo a mano
+    // alcuni siti tengono la wishlist dentro BOX
+    const inBox=document.querySelector('#tab-box [data-box="style"]');
+    if(inBox){ closePanel(); document.querySelector('.tab-nav .tab-btn[data-tab="box"]')?.click(); inBox.click(); inBox.scrollIntoView({block:"start"}); return; }
     const wish=document.getElementById("tab-style");
     if(wish){
       closePanel();
@@ -654,10 +657,10 @@
       // la finestra va direttamente dentro <main> e viene mostrata anche se il CSS la nasconde
       const main=document.querySelector("main.viewport");
       if(main && wish.parentElement!==main) main.appendChild(wish);
-      const forced=[wish,document.getElementById("box-style"),document.getElementById("styleGridView")].filter(Boolean);
+      const forced=[wish,document.getElementById("box-style")].filter(Boolean);
       forced.forEach(n=>{ n.hidden=false; n.style.setProperty("display","block","important"); n.style.setProperty("visibility","visible","important"); n.style.setProperty("opacity","1","important"); });
       // cambiando scheda torna nascosta
-      document.querySelector(".tab-nav")?.addEventListener("click",()=>forced.forEach(n=>["display","visibility","opacity"].forEach(p=>n.style.removeProperty(p))),{once:true});
+      document.querySelector(".tab-nav")?.addEventListener("click",()=>{ wish.classList.remove("active"); forced.forEach(n=>["display","visibility","opacity"].forEach(p=>n.style.removeProperty(p))); },{once:true});
       const ch=document.getElementById("activeChannelName"); if(ch) ch.textContent="ITEMS_WISHLIST.DIR";
       wish.scrollIntoView({block:"start"});
       return;
@@ -671,47 +674,26 @@
   //  DIARY EXTRAS (invariati)
   // ═══════════════════════════════════════════════════════════════════════════
   function enhanceDiary() {
-    // stats
-    function updateStats() {
-      const statsEl=document.getElementById("dyStats"); if(!statsEl) return;
-      let entries=[]; try{ const p=JSON.parse(localStorage.getItem(K.diary)||"[]"); if(Array.isArray(p)) entries=p; }catch{}
-      const total=entries.length, words=entries.reduce((a,e)=>a+(String(e.text||"").trim()?String(e.text).trim().split(/\s+/).length:0),0), favs=entries.filter(e=>e.fav).length;
-      let streak=0; const d=new Date();
-      for(let i=0;i<60;i++){
-        const md=`${String(d.getDate()).padStart(2,"0")}/${String(d.getMonth()+1).padStart(2,"0")}`;
-        if(entries.some(e=>String(e.dateLabel||"").startsWith(md))){ streak++; d.setDate(d.getDate()-1); }
-        else{ if(i===0){ d.setDate(d.getDate()-1); continue; } break; }
-      }
-      statsEl.innerHTML=`<div class="dy-stat"><b>${total}</b><span>notes</span></div><div class="dy-stat"><b>${words}</b><span>words</span></div><div class="dy-stat"><b>${favs}</b><span>favs</span></div><div class="dy-stat"><b>${streak}</b><span>streak</span></div>`;
-    }
-    updateStats();
-
-    // export
-    const exportBtn=document.getElementById("exportDiaryBtn");
-    if(exportBtn&&!exportBtn.dataset.bound){ exportBtn.dataset.bound="1"; exportBtn.addEventListener("click",()=>{
-      let entries=[]; try{ const p=JSON.parse(localStorage.getItem(K.diary)||"[]"); if(Array.isArray(p)) entries=p; }catch{}
-      if(!entries.length){ alert("no notes."); return; }
-      const lines=entries.map(e=>`---\n${e.dateLabel||""} | ${e.mood||""}${e.fav?" ★":""}\n${e.title?e.title+"\n":""}${e.text||""}\n`);
-      const blob=new Blob([`SOFT.SIGNAL DIARY\n${new Date().toISOString()}\n\n${lines.join("\n")}`],{type:"text/plain;charset=utf-8"});
-      const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=`diary-${new Date().toISOString().slice(0,10)}.txt`; a.click();
-      setTimeout(()=>URL.revokeObjectURL(a.href),1500);
-    }); }
+    // stessa chiave usata dall'app.js del sito
+    const diaryKey=()=>{ try{ return DIARY_KEY; }catch{ return "nfc_private_diary_v1"; } };
+    const readDiary=()=>{ try{ const p=JSON.parse(localStorage.getItem(diaryKey())||"[]"); return Array.isArray(p)?p:[]; }catch{ return []; } };
+    const cardEntry=card=>{ const title=card.querySelector(".dy-title")?.textContent||"", text=card.querySelector(".dy-body")?.textContent||""; return readDiary().find(e=>(e.title||"")===title&&String(e.text||"")===text); };
 
     // on-this-day
     function injectOnThisDay() {
       const entriesEl=document.getElementById("diaryEntries"); if(!entriesEl||document.getElementById("dyOnThisDay")) return;
       const box=el("div","dy-onthisday"); box.id="dyOnThisDay"; entriesEl.parentNode.insertBefore(box,entriesEl);
       const refresh=()=>{
-        let entries=[]; try{ const p=JSON.parse(localStorage.getItem(K.diary)||"[]"); if(Array.isArray(p)) entries=p; }catch{}
-        const now=new Date(), matches=entries.filter(e=>{ const id=parseInt(String(e?.id||"").split("_")[0],10); if(!Number.isFinite(id)||id<1e11) return false; const d=new Date(id); return d.getDate()===now.getDate()&&d.getMonth()===now.getMonth()&&d.getFullYear()<now.getFullYear(); });
+        let entries=[]; try{ const p=JSON.parse(localStorage.getItem(diaryKey())||"[]"); if(Array.isArray(p)) entries=p; }catch{}
+        const now=new Date(), matches=entries.filter(e=>{ const id=Number(e?.ts); if(!Number.isFinite(id)||id<1e11) return false; const d=new Date(id); return d.getDate()===now.getDate()&&d.getMonth()===now.getMonth()&&d.getFullYear()<now.getFullYear(); });
         if(!matches.length){ box.hidden=true; box.innerHTML=""; return; }
         box.hidden=false;
-        const years=[...new Set(matches.map(e=>new Date(parseInt(String(e?.id||"").split("_")[0],10)).getFullYear()))].sort((a,b)=>b-a);
+        const years=[...new Set(matches.map(e=>new Date(Number(e?.ts)).getFullYear()))].sort((a,b)=>b-a);
         box.innerHTML=`<div class="dy-onthisday-title">✦ on this day · ${years.join(", ")}</div>`;
-        matches.slice(0,5).forEach(e=>{ const d=new Date(parseInt(String(e?.id||"").split("_")[0],10)); const card=el("div","dy-onthisday-card"); card.innerHTML=`<div class="dy-time">${d.toLocaleDateString("it-IT",{day:"2-digit",month:"short",year:"numeric"})}${e.mood?" · "+e.mood:""}</div>${e.title?`<div class="dy-title">${e.title}</div>`:""}<div class="dy-body">${String(e.text||"").slice(0,160)}${(e.text||"").length>160?"…":""}</div>`; box.appendChild(card); });
+        matches.slice(0,5).forEach(e=>{ const d=new Date(Number(e?.ts)); const card=el("div","dy-onthisday-card"); card.innerHTML=`<div class="dy-time">${d.toLocaleDateString("it-IT",{day:"2-digit",month:"short",year:"numeric"})}${e.mood?" · "+e.mood:""}</div>${e.title?`<div class="dy-title">${e.title}</div>`:""}<div class="dy-body">${String(e.text||"").slice(0,160)}${(e.text||"").length>160?"…":""}</div>`; box.appendChild(card); });
       };
       refresh();
-      document.getElementById("saveDiaryBtn")?.addEventListener("click",()=>setTimeout(()=>{ updateStats(); refresh(); },200));
+      document.getElementById("saveDiaryBtn")?.addEventListener("click",()=>setTimeout(refresh,200));
     }
     injectOnThisDay();
 
@@ -726,19 +708,36 @@
     const parseTags=raw=>String(raw||"").split(/[,、，]/).map(t=>t.trim()).filter(Boolean).slice(0,12);
     const saveBtn=document.getElementById("saveDiaryBtn");
     if(saveBtn&&!saveBtn.dataset.tagPatch){ saveBtn.dataset.tagPatch="1"; saveBtn.addEventListener("click",()=>{
-      const tags=parseTags(tagInput?.value);
-      setTimeout(()=>{ try{ let entries=JSON.parse(localStorage.getItem(K.diary)||"[]"); if(!Array.isArray(entries)||!entries.length) return; const eid=window.__ssDiaryEditingId||null; if(eid){ entries=entries.map(e=>e.id===eid?{...e,tags}:e); window.__ssDiaryEditingId=null; } else entries[0]={...entries[0],tags}; localStorage.setItem(K.diary,JSON.stringify(entries)); if(tagInput) tagInput.value=""; }catch{} },40);
+      if(window.SS_APP_TAGS) return;
+      const tags=parseTags(tagInput?.value), before=readDiary().length, editing=window.__ssDiaryEditingId;
+      setTimeout(()=>{ const entries=readDiary();
+        // nota nuova: è la prima; in modifica: quella scelta
+        const target=editing?entries.find(e=>e.id===editing):(entries.length>before?entries[0]:null);
+        if(!target) return;
+        target.tags=tags; localStorage.setItem(diaryKey(),JSON.stringify(entries));
+        window.__ssDiaryEditingId=null; if(tagInput) tagInput.value="";
+        window.renderDiaryEntries?.();
+      },40);
     },true); }
+    document.getElementById("diaryEntries")?.addEventListener("click",ev=>{
+      const link=ev.target.closest(".dy-link"); if(!link) return;
+      const entry=cardEntry(link.closest(".dy-note")); if(!entry) return;
+      window.__ssDiaryEditingId=entry.id; if(tagInput) tagInput.value=(entry.tags||[]).join(", ");
+    },true);
     document.getElementById("dyCancelBtn")?.addEventListener("click",()=>{ window.__ssDiaryEditingId=null; if(tagInput) tagInput.value=""; });
 
     function paintTags() {
       const entriesEl=document.getElementById("diaryEntries"); if(!entriesEl) return;
-      let entries=[]; try{ const p=JSON.parse(localStorage.getItem(K.diary)||"[]"); if(Array.isArray(p)) entries=p; }catch{}
-      entriesEl.querySelectorAll(".dy-note").forEach(card=>{ if(card.querySelector(".dy-tags")) return; const title=card.querySelector(".dy-title")?.textContent||"", body=card.querySelector(".dy-body")?.textContent||""; const match=entries.find(e=>(e.title||"")===title&&String(e.text||"").startsWith(body.slice(0,40))); if(!match||!Array.isArray(match.tags)||!match.tags.length) return; const row=document.createElement("div"); row.className="dy-tags"; match.tags.forEach(t=>{ const s=document.createElement("span"); s.className="dy-tag"; s.textContent=t; row.appendChild(s); }); const bn=card.querySelector(".dy-body"); if(bn) bn.insertAdjacentElement("afterend",row); else card.appendChild(row); });
+      entriesEl.querySelectorAll(".dy-note").forEach(card=>{
+        if(card.querySelector(".dy-tags")) return;
+        const tags=cardEntry(card)?.tags; if(!Array.isArray(tags)||!tags.length) return;
+        const row=el("div","dy-tags"); tags.forEach(t=>{ const s=el("span","dy-tag"); s.textContent=t; row.appendChild(s); });
+        const bn=card.querySelector(".dy-body"); if(bn) bn.after(row); else card.appendChild(row);
+      });
     }
     const entriesEl=document.getElementById("diaryEntries");
     if(entriesEl&&!entriesEl.dataset.tagObs){ entriesEl.dataset.tagObs="1"; new MutationObserver(paintTags).observe(entriesEl,{childList:true,subtree:true}); paintTags(); }
-    document.getElementById("tab-diary") && new MutationObserver(()=>{ if(document.getElementById("tab-diary")?.classList.contains("active")){ updateStats(); paintTags(); } }).observe(document.getElementById("tab-diary"),{attributes:true,attributeFilter:["class"]});
+    document.getElementById("tab-diary") && new MutationObserver(()=>{ if(document.getElementById("tab-diary")?.classList.contains("active")) paintTags(); }).observe(document.getElementById("tab-diary"),{attributes:true,attributeFilter:["class"]});
   }
 
   // ── Footer gif settings ───────────────────────────────────────────────────
@@ -1027,6 +1026,9 @@ body.star-panel-open #stylePopup:not(.open) { display: none; }
 /* dashboard: solo cima, mp3, habits, countdown e shortcuts, anche se altri script aggiungono altro */
 #awGrid > :not([data-widget=player]):not([data-widget=habits]):not([data-widget=countdown]):not([data-widget=quick]):not(.aw-hidden-box),
 #starPanelBody:has(> #awGrid) > :not(.aw-hero):not(#awGrid) { display: none !important; }
+
+/* niente preferiti nel diario */
+#dyFavFilter, .diary-note .dy-icon-btn { display: none !important; }
 
 /* notte theme */
 html[data-ss-theme=notte] .aw-tile { background: var(--shell-bg,#2a2147); color: var(--ink,#f2eef9); }
