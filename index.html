@@ -681,78 +681,6 @@
           </div>
         </section>
 
-        <!-- style.wishlist -->
-        <section id="tab-style" class="panel">
-          <div class="window-header">
-            <span class="win-title">✦ STYLE_WISHLIST.DIR</span>
-            <span class="win-tag">STYLE</span>
-          </div>
-
-          <div class="panel-body">
-            <div id="box-style" class="box-sec">
-              <div id="styleGridView">
-                <div class="add-bar">
-                  <h3 class="box-title" style="margin: 0">✦ style wishlist</h3>
-                  <button
-                    type="button"
-                    id="stylePlusBtn"
-                    class="plus-btn"
-                    aria-expanded="false"
-                    aria-controls="styleAddPanel"
-                    aria-label="Aggiungi capo"
-                  >
-                    +
-                  </button>
-                </div>
-
-                <div id="styleAddPanel" class="add-panel" hidden>
-                  <div class="add-panel-title">+ NUOVO CAPO</div>
-                  <input
-                    type="text"
-                    id="styleNameInput"
-                    class="retro-select"
-                    placeholder="Nome capo (es. Cardigan lana)..."
-                  />
-                  <input type="text" id="styleCostInput" class="retro-select" placeholder="Costo (es. 45€)..." />
-                  <input
-                    type="text"
-                    id="styleShopInput"
-                    class="retro-select"
-                    placeholder="Dove comprarlo (nome negozio o link)..."
-                  />
-                  <textarea
-                    id="styleReasonInput"
-                    rows="2"
-                    class="retro-textarea"
-                    placeholder="Motivazione (perché lo vuoi / con cosa lo abbini)..."
-                  ></textarea>
-                  <textarea
-                    id="styleDescInput"
-                    rows="2"
-                    class="retro-textarea"
-                    placeholder="Descrizione (colore, taglia, materiale, dettagli)..."
-                  ></textarea>
-
-                  <label class="helper-text" for="stylePhotoFileInput" style="margin: 0"
-                    >foto capo (file dal dispositivo: dopo SALVA la ritagli a quadrato; oppure URL):</label
-                  >
-                  <input type="file" id="stylePhotoFileInput" accept="image/*" class="retro-select" />
-                  <input
-                    type="text"
-                    id="stylePhotoUrlInput"
-                    class="retro-select"
-                    placeholder="Oppure URL/percorso foto..."
-                  />
-
-                  <button type="button" id="styleAddBtn" class="retro-btn green-accent">+ SALVA CAPO</button>
-                </div>
-
-                <p id="styleMsg" class="form-msg" role="status"></p>
-                <div id="styleGrid" class="style-grid"></div>
-              </div>
-            </div>
-          </div>
-        </section>
       </main>
 
       <!-- Persistent Audio Element -->
@@ -906,17 +834,6 @@
       <img src="assets/foto/icona-sito.gif" alt="" style="width:100%;display:block;border-radius:4px" onerror="this.parentElement.style.display='none'" />
     </div>
 
-    <script src="style-prefs.js?v=2"></script>
-    <script src="https://accounts.google.com/gsi/client" async defer></script>
-    <script src="config.js"></script>
-    <script src="site-config.js?v=7"></script>
-    <script src="star-features.js?v=3"></script>
-    <script src="extras/extras.js?v=7"></script>
-    <script src="readme/readme.js?v=7"></script>
-    <script src="diario-foto.js"></script>
-    <script src="app_mori.js"></script>
-    <script src="ui-ja.js"></script>
-    <script src="suonerie_mori.js"></script>
     <!-- DAILY MEME: bottone incorporato (non dipende piu' da daily-meme/bottone.js). Serve la cartella daily-meme/ con daily-meme.html -->
     <script>
       (() => {
@@ -1312,7 +1229,7 @@
         color: #fff;
       }
     </style>
-<button id="styleFab" type="button" aria-label="Apri Style Wishlist">✦ STYLE</button>
+
     <script>
       (() => {
         const fab = document.getElementById("styleFab");
@@ -1322,9 +1239,9 @@
           popup.id = "stylePopup";
           popup.setAttribute("role", "dialog");
           popup.setAttribute("aria-modal", "true");
-          popup.setAttribute("aria-label", "Style Wishlist");
+          popup.setAttribute("aria-label", "items wishlist");
           popup.innerHTML =
-            '<div class="style-popup-box"><div class="style-popup-bar"><span>✦ STYLE_WISHLIST.DIR</span><button type="button" id="styleCloseBtn">CHIUDI ✕</button></div><div class="style-popup-scroll"></div></div>';
+            '<div class="style-popup-box"><div class="style-popup-bar"><span>✦ ITEMS_WISHLIST.DIR</span><button type="button" id="styleCloseBtn">CHIUDI ✕</button></div><div class="style-popup-scroll"></div></div>';
           popup.querySelector(".style-popup-scroll").appendChild(stylePanel);
           document.body.appendChild(popup);
           const close = () => {
@@ -1357,7 +1274,7 @@
           photo: document.getElementById("stylePhotoUrlInput"),
           file: document.getElementById("stylePhotoFileInput"),
         };
-        const KEY = "moris_style_wishlist_v1";
+        const KEY = "moris_items_wishlist_v1";
         let items = [];
         try {
           items = JSON.parse(localStorage.getItem(KEY) || "[]");
@@ -1658,5 +1575,18 @@
       })();
     </script>
 
+   <script src="style-prefs.js?v=2"></script>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <script src="config.js"></script>
+    <script src="site-config.js?v=7"></script>
+    <script src="star-features.js?v=13"></script>
+    <script src="wishlist.js?v=3"></script>
+    <script src="extras/extras.js?v=7"></script>
+    <script src="readme/readme.js?v=9"></script>
+    <script src="diario-foto.js"></script>
+    <script src="app_mori.js"></script>
+    <script src="ui-ja.js"></script>
+    <script src="suonerie_mori.js"></script>
+    <script src="tutorialjs?v=2"></script>
 </body>
 </html>
