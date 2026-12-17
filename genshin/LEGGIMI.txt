@@ -1,0 +1,38 @@
+GENSHIN TRACKER — ISTRUZIONI RAPIDE
+====================================
+
+File inclusi nel pacchetto:
+1. genshin.js        -> Modulo completo (contiene già tutto lo stile, zero dipendenze).
+2. genshin.css       -> Foglio di stile separato (opzionale, solo se vuoi modificarlo a mano).
+3. index.html        -> Pagina autonoma con Genshin, Box (Todo/Siti) e Tema.
+4. LEGGIMI.txt       -> Questo file.
+
+
+OPZIONE A — Integrarlo nel tuo sito esistente (SOFT.SIGNAL // MORI'S)
+----------------------------------------------------------------------
+1. Copia "genshin.js" dentro la cartella "genshin/" del tuo sito
+   (sostituendo il vecchio genshin/genshin.js).
+2. In fondo al tuo index.html lascia solo questa riga:
+     <script src="genshin/genshin.js"></script>
+   (puoi togliere la vecchia riga <script src="genshin/index.js"></script>).
+3. Fatto! Il tracker legge automaticamente i colori primari del sito
+   (--pink, --green, --border-dark, --panel-bg, --ink) e si aggiorna
+   quando li cambi dalle impostazioni.
+
+Nota opzionale: se preferisci usare il file CSS separato "genshin.css",
+copialo in "genshin/genshin.css" e aggiungi in <head>:
+  <link rel="stylesheet" href="genshin/genshin.css" data-gt-css />
+
+
+OPZIONE B — Usarlo come pagina separata
+---------------------------------------
+1. Metti "index.html" e "genshin.js" nella stessa cartella.
+2. Apri "index.html" nel browser (o caricali su GitHub Pages / Netlify).
+
+
+COMPATIBILITÀ DATI
+------------------
+I dati vengono salvati in localStorage nella chiave "genshin_tracker_v1"
+con la stessa struttura del tuo file precedente (chars + weapons).
+Usa i pulsanti "Esporta JSON" e "Importa JSON" per spostare i dati tra
+dispositivi o fare un backup.
