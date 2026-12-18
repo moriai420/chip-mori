@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>MORI'S — Genshin Tracker</title>
+    <title>mori's — genshin tracker</title>
     <meta name="theme-color" id="themeColorMeta" content="#a98bec" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -116,21 +116,24 @@
       .color-box { display: flex; align-items: center; gap: 8px; border: 2px solid var(--border-dark); border-radius: 6px; background: #fff; padding: 5px 8px; }
       .color-box input[type="color"] { width: 36px; height: 30px; border: 0; background: none; padding: 0; cursor: pointer; }
       .lbl { display: flex; flex-direction: column; gap: 5px; font-family: var(--font-title); font-size: 12px; font-weight: 700; }
+          /* tutto in minuscolo */
+      body, button, input, textarea, select, .win-bar { text-transform: lowercase; }
+      ::placeholder { text-transform: lowercase; }
     </style>
   </head>
   <body>
     <div class="shell">
       <header class="win topbar">
-        <a href="#main" class="brand" id="brandLink">MORI'S</a>
-        <nav class="nav" aria-label="Sezioni del sito">
-          <button type="button" data-tab="genshin" aria-current="page">Genshin</button>
-          <button type="button" data-tab="box">Box</button>
+        <a href="#main" class="brand" id="brandLink">mori's</a>
+        <nav class="nav" aria-label="sezioni del sito">
+          <button type="button" data-tab="genshin" aria-current="page">genshin</button>
+          <button type="button" data-tab="box">box</button>
         </nav>
-        <button type="button" class="sbtn theme-btn" id="openTheme">Tema</button>
+        <button type="button" class="sbtn theme-btn" id="openTheme">tema</button>
       </header>
 
       <main id="main" class="win">
-        <div class="win-bar" id="winTitle">Genshin Tracker</div>
+        <div class="win-bar" id="winTitle">genshin tracker (≧◡≦)</div>
         <div class="win-body">
           <div id="gt-standalone-mount"></div>
           <div id="boxView" class="box-wrap hidden"></div>
@@ -138,29 +141,29 @@
       </main>
     </div>
 
-    <div id="themeModal" class="modal-bg hidden" role="dialog" aria-modal="true" aria-label="Impostazioni tema">
+    <div id="themeModal" class="modal-bg hidden" role="dialog" aria-modal="true" aria-label="impostazioni tema">
       <div class="win modal-card">
         <div class="win-bar" style="display:flex;justify-content:space-between;align-items:center">
-          <span>Impostazioni tema</span>
+          <span>impostazioni tema (◕‿◕)</span>
           <button type="button" id="closeTheme" style="background:none;border:1px solid #fff8;color:#fff;border-radius:4px;width:28px;height:28px;cursor:pointer">✕</button>
         </div>
         <form id="themeForm" class="modal-body">
-          <label class="lbl">Nome spazio (appare come NOME'S)
-            <input type="text" id="tName" maxlength="24" class="sinput" placeholder="es. MORI" />
+          <label class="lbl">nome spazio (appare come nome's)
+            <input type="text" id="tName" maxlength="24" class="sinput" placeholder="es. mori" />
           </label>
           <div class="row2">
-            <label class="lbl">Colore primario 1
+            <label class="lbl">colore primario 1
               <div class="color-box"><input type="color" id="tC1" /><span class="muted" id="tC1Hex"></span></div>
             </label>
-            <label class="lbl">Colore primario 2
+            <label class="lbl">colore primario 2
               <div class="color-box"><input type="color" id="tC2" /><span class="muted" id="tC2Hex"></span></div>
             </label>
           </div>
           <div style="display:flex;justify-content:space-between;gap:8px;padding-top:6px">
-            <button type="button" class="sbtn" id="resetTheme">Ripristina</button>
+            <button type="button" class="sbtn" id="resetTheme">ripristina</button>
             <div style="display:flex;gap:8px">
-              <button type="button" class="sbtn" id="cancelTheme">Annulla</button>
-              <button type="submit" class="sbtn sbtn-c2">Salva stile</button>
+              <button type="button" class="sbtn" id="cancelTheme">annulla</button>
+              <button type="submit" class="sbtn sbtn-c2">salva stile ✧</button>
             </div>
           </div>
         </form>
@@ -173,7 +176,7 @@
         const PREFS_KEY = "softsignal_prefs_v1";
         const TODO_KEY = "softsignal_todo_v1";
         const SITES_KEY = "softsignal_sites_v1";
-        const DEF = { name: "MORI", color1: "#a98bec", color2: "#22b3a0" };
+        const DEF = { name: "mori", color1: "#a98bec", color2: "#22b3a0" };
         const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
         const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
         const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
@@ -196,8 +199,8 @@
           r.setProperty("--c2-ink", ink(prefs.color2));
           r.setProperty("--c1-mid", "rgba(" + r1.join(",") + ",0.34)");
           r.setProperty("--c2-mid", "rgba(" + r2.join(",") + ",0.30)");
-          document.getElementById("brandLink").textContent = prefs.name + "'S";
-          document.title = prefs.name + "'S — Genshin Tracker";
+          document.getElementById("brandLink").textContent = prefs.name + "'s";
+          document.title = prefs.name + "'s — genshin tracker";
           document.getElementById("themeColorMeta")?.setAttribute("content", prefs.color1);
           if (window.syncGenshinTheme) window.syncGenshinTheme();
         };
@@ -214,7 +217,7 @@
           document.querySelectorAll(".nav button").forEach((b) => b.setAttribute("aria-current", b.dataset.tab === t ? "page" : "false"));
           gtMount.classList.toggle("hidden", t !== "genshin");
           boxView.classList.toggle("hidden", t !== "box");
-          winTitle.textContent = t === "genshin" ? "Genshin Tracker" : "Strumenti";
+          winTitle.textContent = t === "genshin" ? "genshin tracker (≧◡≦)" : "strumenti ✧";
           if (t === "box") renderBox();
         };
 
@@ -251,7 +254,7 @@
         };
         document.getElementById("themeForm").onsubmit = (e) => {
           e.preventDefault();
-          prefs = { name: (tName.value.trim().toUpperCase().slice(0, 24) || DEF.name), color1: tC1.value, color2: tC2.value };
+          prefs = { name: (tName.value.trim().toLowerCase().slice(0, 24) || DEF.name), color1: tC1.value, color2: tC2.value };
           save(PREFS_KEY, prefs); applyPrefs(); closeTm();
         };
 
@@ -265,30 +268,30 @@
         const renderBox = () => {
           const done = todos.filter((t) => t.done).length;
           boxView.innerHTML =
-            '<div class="box-head"><h1>Strumenti</h1><div class="seg">' +
-            '<button type="button" data-bs="todo" aria-pressed="' + (boxSub === "todo") + '">Todo (' + done + "/" + todos.length + ")</button>" +
-            '<button type="button" data-bs="sites" aria-pressed="' + (boxSub === "sites") + '">Siti (' + sites.length + ")</button></div></div>" +
+            '<div class="box-head"><h1>strumenti ✧</h1><div class="seg">' +
+            '<button type="button" data-bs="todo" aria-pressed="' + (boxSub === "todo") + '">todo (' + done + "/" + todos.length + ")</button>" +
+            '<button type="button" data-bs="sites" aria-pressed="' + (boxSub === "sites") + '">siti (' + sites.length + ")</button></div></div>" +
             (boxSub === "todo"
               ? '<form id="todoF" class="scard" style="display:flex;flex-direction:column;gap:8px">' +
-                '<div class="row2"><input class="sinput" id="todoT" placeholder="Cosa devi fare?"><input type="date" class="sinput" id="todoD"></div>' +
-                '<div style="display:flex;gap:8px"><input class="sinput" id="todoN" placeholder="Appunto opzionale..."><button class="sbtn sbtn-c2" type="submit">+ Aggiungi</button></div></form>' +
+                '<div class="row2"><input class="sinput" id="todoT" placeholder="cosa devi fare?"><input type="date" class="sinput" id="todoD"></div>' +
+                '<div style="display:flex;gap:8px"><input class="sinput" id="todoN" placeholder="appunto opzionale..."><button class="sbtn sbtn-c2" type="submit">+ aggiungi</button></div></form>' +
                 (todos.length
                   ? '<div class="list">' + todos.map((t) =>
                       '<div class="scard item"><label><input type="checkbox" data-tt="' + esc(t.id) + '"' + (t.done ? " checked" : "") + "><div><div class=\"" + (t.done ? "done" : "") + '" style="font-size:14px">' + esc(t.text) + "</div>" +
                       ((t.date || t.note) ? '<div class="muted">' + esc([t.date, t.note].filter(Boolean).join(" · ")) + "</div>" : "") +
-                      '</div></label><button type="button" class="sbtn sbtn-danger" data-td="' + esc(t.id) + '" aria-label="Elimina">✕</button></div>'
-                    ).join("") + (done ? '<div><button type="button" class="sbtn" id="clearDone">Pulisci completate</button></div>' : "") + "</div>"
-                  : '<p class="muted" style="text-align:center;padding:18px 0">Nessuna attività in lista.</p>')
+                      '</div></label><button type="button" class="sbtn sbtn-danger" data-td="' + esc(t.id) + '" aria-label="elimina">✕</button></div>'
+                    ).join("") + (done ? '<div><button type="button" class="sbtn" id="clearDone">pulisci completate</button></div>' : "") + "</div>"
+                  : '<p class="muted" style="text-align:center;padding:18px 0">nessuna attività in lista (・ω・)</p>')
               : '<form id="siteF" class="scard" style="display:flex;flex-direction:column;gap:8px">' +
-                '<div class="row2"><input class="sinput" id="siteN" placeholder="Nome sito (es. Pinterest)"><input class="sinput" id="siteU" placeholder="Link (es. pinterest.com)"></div>' +
-                '<div><button class="sbtn sbtn-c2" type="submit">+ Salva sito</button></div></form>' +
+                '<div class="row2"><input class="sinput" id="siteN" placeholder="nome sito (es. pinterest)"><input class="sinput" id="siteU" placeholder="link (es. pinterest.com)"></div>' +
+                '<div><button class="sbtn sbtn-c2" type="submit">+ salva sito</button></div></form>' +
                 (sites.length
                   ? '<div class="row2">' + sites.map((s) =>
                       '<div class="scard" style="display:flex;align-items:center;justify-content:space-between;gap:8px">' +
                       '<a href="' + esc(s.url) + '" target="_blank" rel="noopener noreferrer" style="font-family:var(--font-title);font-weight:700;font-size:13px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(s.name) + ' ↗</a>' +
-                      '<button type="button" class="sbtn sbtn-danger" data-sd="' + esc(s.id) + '" aria-label="Elimina">✕</button></div>'
+                      '<button type="button" class="sbtn sbtn-danger" data-sd="' + esc(s.id) + '" aria-label="elimina">✕</button></div>'
                     ).join("") + "</div>"
-                  : '<p class="muted" style="text-align:center;padding:18px 0">Nessun sito salvato.</p>'));
+                  : '<p class="muted" style="text-align:center;padding:18px 0">nessun sito salvato (・・；)</p>'));
 
           boxView.querySelectorAll("[data-bs]").forEach((b) => (b.onclick = () => { boxSub = b.dataset.bs; renderBox(); }));
           const tf = document.getElementById("todoF");
@@ -318,6 +321,34 @@
           boxView.querySelectorAll("[data-sd]").forEach((b) => (b.onclick = () => {
             sites = sites.filter((s) => s.id !== b.dataset.sd); save(SITES_KEY, sites); renderBox();
           }));
+        };
+        // backup completo: il json del tracker porta con sé anche todo, siti e colori del tema
+        window.gtExportExtra = () => ({ box: { todos, sites }, theme: { color1: prefs.color1, color2: prefs.color2 } });
+        window.gtImportExtra = (raw) => {
+          try {
+            const str = (v, n) => String(v == null ? "" : v).slice(0, n);
+            const box = raw && raw.box;
+            if (box && Array.isArray(box.todos)) {
+              todos = box.todos
+                .filter((t) => t && typeof t === "object" && str(t.text, 1))
+                .map((t) => ({ id: str(t.id, 40) || uid(), text: str(t.text, 300), note: str(t.note, 300), date: str(t.date, 10), done: !!t.done }));
+              save(TODO_KEY, todos);
+            }
+            if (box && Array.isArray(box.sites)) {
+              sites = box.sites
+                .map((x) => ({ id: str(x && x.id, 40) || uid(), name: str(x && x.name, 80), url: normUrl(str(x && x.url, 500)) }))
+                .filter((x) => x.name && x.url);
+              save(SITES_KEY, sites);
+            }
+            const th = raw && raw.theme;
+            if (th && typeof th === "object") {
+              const hex = (v, d) => (/^#[0-9a-f]{6}$/i.test(String(v)) ? String(v) : d);
+              prefs = { name: prefs.name, color1: hex(th.color1, prefs.color1), color2: hex(th.color2, prefs.color2) };
+              save(PREFS_KEY, prefs);
+              applyPrefs();
+            }
+            if (tab === "box") renderBox();
+          } catch {}
         };
       })();
     </script>

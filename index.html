@@ -55,6 +55,32 @@
       .arcade-switcher .retro-btn.active-sub { background: var(--pink) !important; color: #fff !important; }
     </style>
 
+    <style id="ss-quickbar-style">
+      /* SPEED DIAL: un solo bottone in basso a destra che apre STYLE / GENSHIN / DAILY MEME */
+      #speedDial { position: fixed; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 95;
+        display: flex; flex-direction: column-reverse; align-items: flex-end; gap: 9px; }
+      #sdMain { font: 700 12px "Space Mono", monospace; background: #a98bec; color: #fff; text-shadow: 1px 1px 0 #3b2f63;
+        border: 2px solid #3b2f63; border-radius: 6px; padding: 10px 12px; cursor: pointer;
+        box-shadow: inset 1px 1px 0 #ffffff88, 3px 3px 0 #3b2f63; }
+      #sdMain:active { transform: translate(1px, 1px); box-shadow: none; }
+      #speedDial.open #sdMain { background: #3b2f63; }
+      #speedDial > #styleFab, #speedDial > .gi-link-btn, #speedDial > #dmFab {
+        position: static !important; inset: auto !important; margin: 0 !important;
+        display: none; align-items: center; justify-content: center; white-space: nowrap; text-decoration: none;
+        font: 700 12px "Space Mono", monospace; line-height: 1.1; padding: 10px 14px; min-width: 132px;
+        border: 2px solid #3b2f63; border-radius: 6px; cursor: pointer; box-sizing: border-box;
+        box-shadow: inset 1px 1px 0 #ffffff88, 3px 3px 0 #3b2f63; }
+      #speedDial > #styleFab { background: #7e3af2; color: #fff; text-shadow: 1px 1px 0 #3b2f63; }
+      #speedDial > .gi-link-btn { background: #f5e6a3; color: #3b2f63; text-shadow: none; }
+      #speedDial > #dmFab { background: #22b3a0; color: #fff; text-shadow: 1px 1px 0 #3b2f63; }
+      #speedDial.open > #styleFab, #speedDial.open > .gi-link-btn, #speedDial.open > #dmFab {
+        display: inline-flex; animation: sdPop .18s ease-out both; }
+      #speedDial.open > #dmFab { animation-delay: 0s; }
+      #speedDial.open > .gi-link-btn { animation-delay: .05s; }
+      #speedDial.open > #styleFab { animation-delay: .1s; }
+      @keyframes sdPop { from { opacity: 0; transform: translateY(10px) scale(.9); } to { opacity: 1; transform: none; } }
+      @media (prefers-reduced-motion: reduce) { #speedDial.open > * { animation: none !important; } }
+    </style>
   </head>
   <body class="leopard-bg">
     <div id="lockScreen" class="lock-overlay">
@@ -1593,7 +1619,47 @@
     <script src="aura/suonerie_mori.js"></script>
     <script src="aura/tutorialjs?v=2"></script>
     <script src="aura/backup.js"></script>
-    <script src="genshin/genshin.js"></script>
-    <script src="genshin/index.js"></script>
+    <script>
+      /* Speed dial: raccoglie STYLE, GENSHIN e DAILY MEME dietro un solo bottone */
+      (() => {
+        const dial = document.createElement("div");
+        dial.id = "speedDial";
+        const main = document.createElement("button");
+        main.type = "button";
+        main.id = "sdMain";
+        main.setAttribute("aria-expanded", "false");
+        main.textContent = "✦ EXTRA";
+        dial.appendChild(main);
+        document.body.appendChild(dial);
+        const gi = document.querySelector(".gi-link-btn");
+        if (gi) {
+          gi.textContent = "◆ GENSHIN";
+        }
+        const setOpen = (o) => {
+          dial.classList.toggle("open", o);
+          main.textContent = o ? "✕ CHIUDI" : "✦ EXTRA";
+          main.setAttribute("aria-expanded", String(o));
+        };
+        main.addEventListener("click", () => setOpen(!dial.classList.contains("open")));
+        dial.addEventListener("click", (e) => {
+          if (e.target !== main) setTimeout(() => setOpen(false), 0);
+        });
+        document.addEventListener("click", (e) => {
+          if (!dial.contains(e.target)) setOpen(false);
+        });
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") setOpen(false);
+        });
+        const place = () => {
+          [document.getElementById("dmFab"), gi, document.getElementById("styleFab")].forEach((el) => {
+            if (el && el.parentElement !== dial) dial.appendChild(el);
+          });
+        };
+        place();
+        window.addEventListener("load", place);
+        setTimeout(place, 800);
+        setTimeout(place, 2500);
+      })();
+    </script>
 </body>
 </html>
