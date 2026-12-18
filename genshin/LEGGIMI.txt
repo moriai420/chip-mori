@@ -1,5 +1,5 @@
-GENSHIN TRACKER — ISTRUZIONI RAPIDE
-====================================
+GENSHIN TRACKER (MORI'S) — ISTRUZIONI RAPIDE
+============================================
 
 File inclusi nel pacchetto:
 1. genshin.js        -> Modulo completo (contiene già tutto lo stile, zero dipendenze).
@@ -8,13 +8,26 @@ File inclusi nel pacchetto:
 4. LEGGIMI.txt       -> Questo file.
 
 
+NOVITÀ DI QUESTA VERSIONE
+-------------------------
+- Gallerie compatte (3 colonne su telefono, fino a 7 su desktop) sia per
+  i personaggi che per le armi.
+- Le armi sono in una galleria con solo foto e nome; aprendole vedi
+  livello e i personaggi che la equipaggiano (cliccabili).
+- Aprendo un personaggio vedi in sola lettura solo nome, stats attuali,
+  foto a destra e il grafico radar interattivo con le stats ancora da
+  raggiungere.
+- Obiettivi aggiunti anche per tutte le 8 statistiche (statsT).
+- Tutti i dati di personaggi e armi sono modificabili solo premendo la
+  rotellina in alto a destra nella scheda aperta.
+
+
 OPZIONE A — Integrarlo nel tuo sito esistente (SOFT.SIGNAL // MORI'S)
 ----------------------------------------------------------------------
 1. Copia "genshin.js" dentro la cartella "genshin/" del tuo sito
    (sostituendo il vecchio genshin/genshin.js).
-2. In fondo al tuo index.html lascia solo questa riga:
+2. In fondo al tuo index.html lascia questa riga:
      <script src="genshin/genshin.js"></script>
-   (puoi togliere la vecchia riga <script src="genshin/index.js"></script>).
 3. Fatto! Il tracker legge automaticamente i colori primari del sito
    (--pink, --green, --border-dark, --panel-bg, --ink) e si aggiorna
    quando li cambi dalle impostazioni.
@@ -32,7 +45,7 @@ OPZIONE B — Usarlo come pagina separata
 
 COMPATIBILITÀ DATI
 ------------------
-I dati vengono salvati in localStorage nella chiave "genshin_tracker_v1"
-con la stessa struttura del tuo file precedente (chars + weapons).
-Usa i pulsanti "Esporta JSON" e "Importa JSON" per spostare i dati tra
-dispositivi o fare un backup.
+I dati restano salvati in localStorage nella chiave "genshin_tracker_v1"
+(chars + weapons, pienamente compatibile con i tuoi backup JSON precedenti).
+Usa i pulsanti "esporta" e "importa" per spostare i dati tra dispositivi o
+fare un backup.

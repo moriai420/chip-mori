@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Space+Mono:wght@400;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap"
       rel="stylesheet"
     />
     <style>
@@ -41,10 +41,12 @@
           radial-gradient(rgba(59, 47, 99, 0.14) 1px, transparent 1px);
         background-size: 100% 100%, 100% 100%, 20px 20px;
         background-attachment: fixed;
-        padding: 16px 12px 32px;
+        padding: 12px 8px 32px;
       }
-      @media (min-width: 640px) { body { padding: 24px; } }
-      .shell { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+      @media (min-width: 640px) { body { padding: 20px; } }
+      @media (min-width: 768px) { body { padding: 24px; } }
+      .shell { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+      @media (min-width: 640px) { .shell { gap: 20px; } }
       .win {
         background: var(--panel-bg);
         border: 2px solid var(--border-dark);
@@ -52,39 +54,37 @@
         box-shadow: inset 1px 1px 0 rgba(255,255,255,.65), 4px 4px 0 var(--border-dark);
       }
       .topbar {
-        display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-        gap: 8px 32px; padding: 10px 20px;
+        display: flex; align-items: center; justify-content: space-between;
+        gap: 12px; padding: 8px 14px;
       }
+      @media (min-width: 640px) { .topbar { gap: 32px; padding: 10px 20px; } }
       .brand {
-        font-family: var(--font-title); font-size: 18px; font-weight: 700;
-        color: var(--ink); text-decoration: none; white-space: nowrap;
+        font-family: var(--font-title); font-size: 16px; font-weight: 700;
+        color: var(--ink); text-decoration: none; white-space: nowrap; flex-shrink: 0;
       }
-      .nav {
-        display: flex; align-items: center; gap: 12px;
-        order: 3; width: 100%; border-top: 1px solid rgba(59,47,99,.15); padding-top: 4px;
-      }
-      @media (min-width: 640px) {
-        .nav { order: 2; width: auto; border-top: 0; padding-top: 0; }
-        .theme-btn { order: 3; }
-      }
+      @media (min-width: 640px) { .brand { font-size: 18px; } }
+      .nav { display: flex; align-items: center; gap: 8px; }
+      @media (min-width: 640px) { .nav { gap: 16px; } }
       .nav button {
-        min-height: 40px; padding: 6px 12px; border: 0; border-bottom: 3px solid transparent;
+        min-height: 38px; padding: 6px 10px; border: 0; border-bottom: 3px solid transparent;
         background: transparent; font-family: var(--font-title); font-weight: 700; font-size: 13px;
         color: var(--muted); cursor: pointer; white-space: nowrap;
       }
       .nav button[aria-current="page"] { color: var(--ink); border-bottom-color: var(--pink); }
       .win-bar {
-        padding: 10px 20px; background: var(--border-dark); color: #fff;
+        padding: 9px 16px; background: var(--border-dark); color: #fff;
         font-family: var(--font-title); font-size: 12px; font-weight: 700;
         border-top-left-radius: 7px; border-top-right-radius: 7px;
       }
-      .win-body { padding: 18px; }
-      @media (min-width: 640px) { .win-body { padding: 28px; } }
+      @media (min-width: 640px) { .win-bar { padding: 10px 20px; } }
+      .win-body { padding: 12px; }
+      @media (min-width: 640px) { .win-body { padding: 20px; } }
+      @media (min-width: 768px) { .win-body { padding: 28px; } }
       .sbtn {
         display: inline-flex; align-items: center; justify-content: center; gap: 6px;
         min-height: 36px; padding: 6px 12px; font-family: var(--font-title); font-weight: 700;
         font-size: 12px; border: 2px solid var(--border-dark); border-radius: 6px;
-        background: var(--well); color: var(--ink);
+        background: var(--well); color: var(--ink); white-space: nowrap; flex-shrink: 0;
         box-shadow: inset 1px 1px 0 rgba(255,255,255,.72), 2px 2px 0 var(--border-dark); cursor: pointer;
       }
       .sbtn-c2 { background: var(--green); color: var(--c2-ink); }
@@ -97,7 +97,7 @@
       .hidden { display: none !important; }
       .box-wrap { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
       .box-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; padding-bottom: 14px; border-bottom: 2px solid rgba(59,47,99,.2); }
-      .box-head h1 { margin: 0; font-family: var(--font-title); font-size: 24px; }
+      .box-head h1 { margin: 0; font-family: var(--font-title); font-size: 22px; }
       .seg { display: inline-flex; gap: 4px; padding: 3px; background: var(--well); border: 2px solid var(--border-dark); border-radius: 7px; }
       .seg button { min-height: 34px; padding: 4px 12px; border: 0; border-radius: 4px; background: transparent; font-family: var(--font-title); font-weight: 700; font-size: 12px; color: var(--muted); cursor: pointer; }
       .seg button[aria-pressed="true"] { background: var(--pink); color: var(--c1-ink); box-shadow: 0 0 0 1.5px var(--border-dark); }
@@ -116,9 +116,9 @@
       .color-box { display: flex; align-items: center; gap: 8px; border: 2px solid var(--border-dark); border-radius: 6px; background: #fff; padding: 5px 8px; }
       .color-box input[type="color"] { width: 36px; height: 30px; border: 0; background: none; padding: 0; cursor: pointer; }
       .lbl { display: flex; flex-direction: column; gap: 5px; font-family: var(--font-title); font-size: 12px; font-weight: 700; }
-          /* tutto in minuscolo */
       body, button, input, textarea, select, .win-bar { text-transform: lowercase; }
       ::placeholder { text-transform: lowercase; }
+      .raw-case, .raw-case::placeholder { text-transform: none; }
     </style>
   </head>
   <body>
@@ -129,7 +129,7 @@
           <button type="button" data-tab="genshin" aria-current="page">genshin</button>
           <button type="button" data-tab="box">box</button>
         </nav>
-        <button type="button" class="sbtn theme-btn" id="openTheme">tema</button>
+        <button type="button" class="sbtn" id="openTheme">tema</button>
       </header>
 
       <main id="main" class="win">
@@ -237,8 +237,8 @@
         const tC1 = document.getElementById("tC1");
         const tC2 = document.getElementById("tC2");
         const syncHex = () => {
-          document.getElementById("tC1Hex").textContent = tC1.value.toUpperCase();
-          document.getElementById("tC2Hex").textContent = tC2.value.toUpperCase();
+          document.getElementById("tC1Hex").textContent = tC1.value;
+          document.getElementById("tC2Hex").textContent = tC2.value;
         };
         tC1.oninput = syncHex; tC2.oninput = syncHex;
         document.getElementById("openTheme").onclick = () => {
@@ -277,13 +277,13 @@
                 '<div style="display:flex;gap:8px"><input class="sinput" id="todoN" placeholder="appunto opzionale..."><button class="sbtn sbtn-c2" type="submit">+ aggiungi</button></div></form>' +
                 (todos.length
                   ? '<div class="list">' + todos.map((t) =>
-                      '<div class="scard item"><label><input type="checkbox" data-tt="' + esc(t.id) + '"' + (t.done ? " checked" : "") + "><div><div class=\"" + (t.done ? "done" : "") + '" style="font-size:14px">' + esc(t.text) + "</div>" +
+                      '<div class="scard item"><label><input type="checkbox" data-tt="' + esc(t.id) + '"' + (t.done ? " checked" : "") + '><div><div class="' + (t.done ? "done" : "") + '" style="font-size:14px">' + esc(t.text) + "</div>" +
                       ((t.date || t.note) ? '<div class="muted">' + esc([t.date, t.note].filter(Boolean).join(" · ")) + "</div>" : "") +
                       '</div></label><button type="button" class="sbtn sbtn-danger" data-td="' + esc(t.id) + '" aria-label="elimina">✕</button></div>'
                     ).join("") + (done ? '<div><button type="button" class="sbtn" id="clearDone">pulisci completate</button></div>' : "") + "</div>"
                   : '<p class="muted" style="text-align:center;padding:18px 0">nessuna attività in lista (・ω・)</p>')
               : '<form id="siteF" class="scard" style="display:flex;flex-direction:column;gap:8px">' +
-                '<div class="row2"><input class="sinput" id="siteN" placeholder="nome sito (es. pinterest)"><input class="sinput" id="siteU" placeholder="link (es. pinterest.com)"></div>' +
+                '<div class="row2"><input class="sinput" id="siteN" placeholder="nome sito (es. akasha)"><input class="sinput raw-case" inputmode="url" id="siteU" placeholder="link (es. akasha.cv)"></div>' +
                 '<div><button class="sbtn sbtn-c2" type="submit">+ salva sito</button></div></form>' +
                 (sites.length
                   ? '<div class="row2">' + sites.map((s) =>
@@ -322,7 +322,7 @@
             sites = sites.filter((s) => s.id !== b.dataset.sd); save(SITES_KEY, sites); renderBox();
           }));
         };
-        // backup completo: il json del tracker porta con sé anche todo, siti e colori del tema
+
         window.gtExportExtra = () => ({ box: { todos, sites }, theme: { color1: prefs.color1, color2: prefs.color2 } });
         window.gtImportExtra = (raw) => {
           try {
