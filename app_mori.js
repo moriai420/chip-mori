@@ -1039,254 +1039,352 @@ subButtons.forEach((btn) => {
   });
 });
 
-const pacCanvas = document.getElementById("pacCanvas");
-const pacCtx = pacCanvas ? pacCanvas.getContext("2d") : null;
-const pacScoreEl = document.getElementById("pacScore");
-const pacBestEl = document.getElementById("pacBest");
-const startPacBtn = document.getElementById("startPacBtn");
-const dpadButtons = document.querySelectorAll(".dpad-btn");
+// === UPGRADED 80s PAC-MAN (vanilla JS) ===
+(function () {
+  var canvas = document.getElementById("pacCanvas");
+  var ctx = canvas ? canvas.getContext("2d") : null;
+  var scoreEl = document.getElementById("pacScore");
+  var bestEl = document.getElementById("pacBest");
+  var levelEl = document.getElementById("pacLevel");
+  var livesEl = document.getElementById("pacLives");
+  var startBtn = document.getElementById("startPacBtn");
+  var pauseBtn = document.getElementById("pausePacBtn");
+  var muteBtn = document.getElementById("mutePacBtn");
+  var ov = document.getElementById("pacOverlay");
+  var ovTitle = document.getElementById("pacOverlayTitle");
+  var ovSub = document.getElementById("pacOverlaySub");
+  var dpad = document.querySelectorAll(".dpad-btn");
+  if (!canvas || !ctx) return;
 
-const TILE = 20;
-const PAC_BEST_KEY = "mori_pacman_best_v1";
+  var BEST_KEY = "mori_pacman_best_v1";
+  var TILE = 20;
+  var BASE_MAP = [
+    "#################",
+    "#o......#......o#",
+    "#.##.##.#.##.##.#",
+    "#...............#",
+    "#.##.#.###.#.##.#",
+    "#....#..#..#....#",
+    "####.## # ##.####",
+    "   #.# GGG #.#   ",
+    "####.# ### #.####",
+    "T...   ...   ...T",
+    "####.# ### #.####",
+    "#......#.#......#",
+    "#.##.##.#.##.##.#",
+    "#o...#.....#...o#",
+    "#################"
+  ];
+  var ROWS = BASE_MAP.length;
+  var COLS = BASE_MAP[0].length;
+  canvas.width = COLS * TILE;
+  canvas.height = ROWS * TILE;
 
-const BASE_MAP = [
-  [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
-  [1, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1],
-  [1, 0, 1, 1, 0, 1, 0, 0, 0, 0, 1, 0, 1, 1, 0, 1],
-  [1, 0, 1, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1, 1, 0, 1],
-  [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
-  [1, 0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 0, 1],
-  [1, 0, 0, 0, 0, 0, 0, 4, 4, 0, 0, 0, 0, 0, 0, 1],
-  [1, 1, 1, 0, 1, 0, 3, 3, 3, 3, 0, 1, 0, 1, 1, 1],
-  [1, 1, 1, 0, 1, 0, 3, 3, 3, 3, 0, 1, 0, 1, 1, 1],
-  [1, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1],
-  [1, 0, 1, 1, 0, 1, 0, 0, 0, 0, 1, 0, 1, 1, 0, 1],
-  [1, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1],
-  [1, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1],
-  [1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1],
-  [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
-  [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
-];
-
-let mapGrid = [];
-let pac = { x: 1, y: 1, dir: { x: 1, y: 0 }, nextDir: { x: 1, y: 0 } };
-let rivals = [];
-let pacScore = 0;
-let pacBest = Number(localStorage.getItem(PAC_BEST_KEY) || 0);
-let pacTimer = null;
-let pacGameOver = false;
-let pacTick = 0;
-
-if (pacBestEl) pacBestEl.textContent = pacBest;
-
-function resetPacGame() {
-  if (!pacCanvas || !pacCtx) return;
-  mapGrid = BASE_MAP.map((row) => [...row]);
-  pac = { x: 1, y: 1, dir: { x: 1, y: 0 }, nextDir: { x: 1, y: 0 } };
-
-  rivals = [
-    { name: "CORPO", x: 7, y: 8, color: "#a98bec", dir: { x: 0, y: -1 }, released: true, releaseAt: 0, stepMod: 2 },
-    { name: "CRISTO", x: 8, y: 8, color: "#5d5580", dir: { x: 0, y: -1 }, released: false, releaseAt: 16, stepMod: 2 },
-    { name: "SPIRITO", x: 6, y: 8, color: "#d9c8fb", dir: { x: 0, y: -1 }, released: false, releaseAt: 34, stepMod: 2 },
-    { name: "SANTO", x: 9, y: 8, color: "#8c8c8c", dir: { x: 0, y: -1 }, released: false, releaseAt: 52, stepMod: 2 },
+  var GHOST_DEF = [
+    { name: "CORPO", color: "#ef4444", x: 8, y: 7 },
+    { name: "CRISTO", color: "#f472b6", x: 7, y: 7 },
+    { name: "SPIRITO", color: "#38bdf8", x: 9, y: 7 },
+    { name: "SANTO", color: "#f59e0b", x: 8, y: 6 }
   ];
 
-  pacScore = 0;
-  pacGameOver = false;
-  pacTick = 0;
-  if (pacScoreEl) pacScoreEl.textContent = "0";
-  clearInterval(pacTimer);
-  pacTimer = setInterval(stepPacGame, 170);
-  drawPacGame();
-}
-
-function canMovePac(x, y) {
-  if (y < 0 || y >= mapGrid.length || x < 0 || x >= mapGrid[0].length) return false;
-  const cell = mapGrid[y][x];
-  return cell !== 1 && cell !== 3 && cell !== 4;
-}
-
-function canMoveRival(x, y, canUseDoor) {
-  if (y < 0 || y >= mapGrid.length || x < 0 || x >= mapGrid[0].length) return false;
-  const cell = mapGrid[y][x];
-  if (cell === 1) return false;
-  if (cell === 4 && !canUseDoor) return false;
-  return true;
-}
-
-function setPacDir(dirName) {
-  const mapDirs = {
-    up: { x: 0, y: -1 },
-    down: { x: 0, y: 1 },
-    left: { x: -1, y: 0 },
-    right: { x: 1, y: 0 },
-  };
-  if (mapDirs[dirName]) {
-    pac.nextDir = mapDirs[dirName];
-  }
-}
-
-function stepPacGame() {
-  if (pacGameOver) return;
-  pacTick += 1;
-
-  if (canMovePac(pac.x + pac.nextDir.x, pac.y + pac.nextDir.y)) {
-    pac.dir = { ...pac.nextDir };
-  }
-  if (canMovePac(pac.x + pac.dir.x, pac.y + pac.dir.y)) {
-    pac.x += pac.dir.x;
-    pac.y += pac.dir.y;
+  var sfxOn = true;
+  var actx = null;
+  function tone(f, d, type, v, delay) {
+    if (!sfxOn) return;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      actx = actx || new AC();
+      if (actx.state === "suspended") actx.resume();
+      var t = actx.currentTime + (delay || 0);
+      var o = actx.createOscillator();
+      var g = actx.createGain();
+      o.type = type || "square";
+      o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(v || 0.05, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + d);
+      o.connect(g);
+      g.connect(actx.destination);
+      o.start(t);
+      o.stop(t + d);
+    } catch (e) {}
   }
 
-  if (mapGrid[pac.y][pac.x] === 0) {
-    mapGrid[pac.y][pac.x] = 2;
-    pacScore += 10;
-    if (pacScoreEl) pacScoreEl.textContent = pacScore;
-    if (pacScore > pacBest) {
-      pacBest = pacScore;
-      if (pacBestEl) pacBestEl.textContent = pacBest;
-      localStorage.setItem(PAC_BEST_KEY, String(pacBest));
+  var state = "IDLE"; // IDLE, PLAYING, PAUSED, LEVEL_CLEAR, GAME_OVER
+  var map = [];
+  var score = 0;
+  var best = Number(localStorage.getItem(BEST_KEY) || "0") || 0;
+  var level = 1;
+  var lives = 3;
+  var frightened = 0;
+  var tick = 0;
+  var pac = { x: 8, y: 13, dir: "left", next: "left", mouth: 0 };
+  var ghosts = [];
+  var timer = null;
+  var wakaToggle = false;
+
+  function loadMap() {
+    map = BASE_MAP.map(function (r) { return r.split(""); });
+  }
+  function resetActors() {
+    pac = { x: 8, y: 13, dir: "left", next: "left", mouth: 0 };
+    ghosts = GHOST_DEF.map(function (g) {
+      return { name: g.name, color: g.color, x: g.x, y: g.y, homeX: g.x, homeY: g.y, dir: "up", eaten: false };
+    });
+  }
+  function updateHud() {
+    if (scoreEl) scoreEl.textContent = String(score).padStart(2, "0");
+    if (bestEl) bestEl.textContent = String(best).padStart(2, "0");
+    if (levelEl) levelEl.textContent = String(level);
+    if (livesEl) livesEl.textContent = "●".repeat(Math.max(0, lives)) || "—";
+    if (pauseBtn) pauseBtn.textContent = state === "PAUSED" ? "RESUME" : "PAUSE";
+    if (muteBtn) muteBtn.textContent = sfxOn ? "SFX ON" : "MUTED";
+  }
+  function showOv(title, sub) {
+    if (!ov) return;
+    if (!title) { ov.classList.add("hidden"); return; }
+    ov.classList.remove("hidden");
+    if (ovTitle) ovTitle.textContent = title;
+    if (ovSub) ovSub.textContent = sub || "";
+  }
+  function canWalk(x, y) {
+    if (y === 9 && (x < 0 || x >= COLS)) return true;
+    if (y < 0 || y >= ROWS || x < 0 || x >= COLS) return false;
+    return map[y][x] !== "#";
+  }
+  function delta(d) {
+    if (d === "up") return { dx: 0, dy: -1 };
+    if (d === "down") return { dx: 0, dy: 1 };
+    if (d === "left") return { dx: -1, dy: 0 };
+    return { dx: 1, dy: 0 };
+  }
+  function dotsLeft() {
+    var c = 0;
+    for (var y = 0; y < ROWS; y++)
+      for (var x = 0; x < COLS; x++)
+        if (map[y][x] === "." || map[y][x] === "o") c++;
+    return c;
+  }
+  function setDir(d) {
+    if (!d) return;
+    pac.next = d;
+    if (state === "IDLE" || state === "GAME_OVER") startNewGame();
+  }
+  function startNewGame() {
+    score = 0;
+    level = 1;
+    lives = 3;
+    frightened = 0;
+    loadMap();
+    resetActors();
+    state = "PLAYING";
+    showOv("", "");
+    updateHud();
+    tone(523, 0.09, "square", 0.05, 0);
+    tone(659, 0.09, "square", 0.05, 0.09);
+    tone(784, 0.14, "square", 0.05, 0.18);
+  }
+  function togglePause() {
+    if (state === "PLAYING") { state = "PAUSED"; showOv("PAUSED", "PRESS RESUME"); updateHud(); }
+    else if (state === "PAUSED") { state = "PLAYING"; showOv("", ""); updateHud(); }
+  }
+  function step() {
+    if (state !== "PLAYING") return;
+    tick++;
+    pac.mouth = (pac.mouth + 1) % 2;
+
+    var nd = delta(pac.next);
+    if (canWalk(pac.x + nd.dx, pac.y + nd.dy)) pac.dir = pac.next;
+    var cd = delta(pac.dir);
+    var nx = pac.x + cd.dx, ny = pac.y + cd.dy;
+    if (canWalk(nx, ny)) {
+      if (ny === 9 && nx < 0) nx = COLS - 1;
+      else if (ny === 9 && nx >= COLS) nx = 0;
+      pac.x = nx; pac.y = ny;
     }
-  }
 
-  const dirs = [
-    { x: 1, y: 0 },
-    { x: -1, y: 0 },
-    { x: 0, y: 1 },
-    { x: 0, y: -1 },
-  ];
-
-  rivals.forEach((r) => {
-    if (!r.released && pacTick >= r.releaseAt) {
-      r.released = true;
+    var cell = map[pac.y][pac.x];
+    if (cell === ".") {
+      map[pac.y][pac.x] = " ";
+      score += 10;
+      wakaToggle = !wakaToggle;
+      tone(wakaToggle ? 440 : 340, 0.04, "triangle", 0.04);
+    } else if (cell === "o") {
+      map[pac.y][pac.x] = " ";
+      score += 50;
+      frightened = 36;
+      tone(220, 0.12, "square", 0.06, 0);
+      tone(520, 0.14, "square", 0.06, 0.08);
     }
+    if (score > best) { best = score; localStorage.setItem(BEST_KEY, String(best)); }
 
-    if (r.x === pac.x && r.y === pac.y) {
-      pacGameOver = true;
-      clearInterval(pacTimer);
-      return;
-    }
+    if (frightened > 0) frightened--;
 
-    if (!r.released) return;
-    if (pacTick % r.stepMod !== 0) return;
-
-    const insideCage = mapGrid[r.y][r.x] === 3;
-    const valid = dirs.filter((d) => canMoveRival(r.x + d.x, r.y + d.y, insideCage));
-
-    if (valid.length > 0) {
-      if (insideCage) {
-        const targetX = r.x < 7 ? 7 : r.x > 8 ? 8 : r.x;
-        const targetY = 6;
-        valid.sort((a, b) => {
-          const da = Math.hypot(r.x + a.x - targetX, r.y + a.y - targetY);
-          const db = Math.hypot(r.x + b.x - targetX, r.y + b.y - targetY);
-          return da - db;
+    // Move ghosts
+    var moveGhost = tick % Math.max(2, 4 - Math.min(2, level - 1)) === 0 || frightened === 0 && tick % 2 === 0;
+    if (moveGhost) {
+      var dirs = ["up", "down", "left", "right"];
+      ghosts.forEach(function (g) {
+        var opts = dirs.filter(function (d) {
+          var v = delta(d);
+          return canWalk(g.x + v.dx, g.y + v.dy);
         });
-        r.dir = valid[0];
-      } else {
-        const nonReverse = valid.filter((d) => !(d.x === -r.dir.x && d.y === -r.dir.y));
-        const pool = nonReverse.length > 0 ? nonReverse : valid;
-        if (Math.random() < 0.55) {
-          r.dir = pool[Math.floor(Math.random() * pool.length)];
+        if (!opts.length) return;
+        opts.sort(function (a, b) {
+          var va = delta(a), vb = delta(b);
+          var da = Math.abs(g.x + va.dx - pac.x) + Math.abs(g.y + va.dy - pac.y);
+          var db = Math.abs(g.x + vb.dx - pac.x) + Math.abs(g.y + vb.dy - pac.y);
+          return frightened > 0 ? db - da : da - db;
+        });
+        var pick = Math.random() < 0.72 ? opts[0] : opts[Math.floor(Math.random() * opts.length)];
+        var mv = delta(pick);
+        g.x = g.x + mv.dx;
+        g.y = g.y + mv.dy;
+        if (g.y === 9 && g.x < 0) g.x = COLS - 1;
+        else if (g.y === 9 && g.x >= COLS) g.x = 0;
+        g.dir = pick;
+      });
+    }
+
+    // Collisions
+    for (var i = 0; i < ghosts.length; i++) {
+      var g = ghosts[i];
+      if (g.x === pac.x && g.y === pac.y) {
+        if (frightened > 0) {
+          score += 200;
+          if (score > best) { best = score; localStorage.setItem(BEST_KEY, String(best)); }
+          g.x = g.homeX; g.y = g.homeY;
+          tone(780, 0.14, "square", 0.06);
         } else {
-          pool.sort((a, b) => {
-            const da = Math.hypot(r.x + a.x - pac.x, r.y + a.y - pac.y);
-            const db = Math.hypot(r.x + b.x - pac.x, r.y + b.y - pac.y);
-            return da - db + (Math.random() - 0.5) * 3.5;
-          });
-          r.dir = pool[0];
+          lives--;
+          tone(260, 0.2, "sawtooth", 0.06, 0);
+          tone(140, 0.3, "sawtooth", 0.06, 0.16);
+          if (lives <= 0) {
+            state = "GAME_OVER";
+            showOv("GAME OVER", "PRESS PLAY");
+          } else {
+            resetActors();
+            frightened = 0;
+          }
+          break;
         }
       }
-
-      r.x += r.dir.x;
-      r.y += r.dir.y;
     }
 
-    if (r.x === pac.x && r.y === pac.y) {
-      pacGameOver = true;
-      clearInterval(pacTimer);
+    if (dotsLeft() === 0) {
+      level++;
+      score += 100;
+      loadMap();
+      resetActors();
+      frightened = 0;
+      tone(523, 0.08, "square", 0.06, 0);
+      tone(659, 0.08, "square", 0.06, 0.09);
+      tone(784, 0.08, "square", 0.06, 0.18);
+      tone(1046, 0.18, "square", 0.06, 0.27);
     }
-  });
 
-  drawPacGame();
-}
+    updateHud();
+    draw();
+  }
 
-function drawPacGame() {
-  if (!pacCanvas || !pacCtx) return;
-  pacCtx.clearRect(0, 0, pacCanvas.width, pacCanvas.height);
+  function draw() {
+    ctx.fillStyle = "#040410";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  for (let r = 0; r < mapGrid.length; r++) {
-    for (let c = 0; c < mapGrid[r].length; c++) {
-      const cell = mapGrid[r][c];
-      if (cell === 1) {
-        pacCtx.fillStyle = "#1a9585";
-        pacCtx.fillRect(c * TILE + 1, r * TILE + 1, TILE - 2, TILE - 2);
-      } else if (cell === 3) {
-        pacCtx.fillStyle = "#137a6b";
-        pacCtx.fillRect(c * TILE, r * TILE, TILE, TILE);
-      } else if (cell === 4) {
-        pacCtx.fillStyle = "#a98bec";
-        pacCtx.fillRect(c * TILE + 2, r * TILE + TILE / 2 - 2, TILE - 4, 4);
-      } else if (cell === 0) {
-        pacCtx.fillStyle = "#d9c8fb";
-        pacCtx.beginPath();
-        pacCtx.arc(c * TILE + TILE / 2, r * TILE + TILE / 2, 2.5, 0, Math.PI * 2);
-        pacCtx.fill();
+    for (var y = 0; y < ROWS; y++) {
+      for (var x = 0; x < COLS; x++) {
+        var ch = map[y][x];
+        var px = x * TILE, py = y * TILE;
+        if (ch === "#") {
+          ctx.fillStyle = "#172554";
+          ctx.fillRect(px + 2, py + 2, TILE - 4, TILE - 4);
+          ctx.strokeStyle = "#3b82f6";
+          ctx.lineWidth = 1.6;
+          ctx.strokeRect(px + 2, py + 2, TILE - 4, TILE - 4);
+        } else if (ch === ".") {
+          ctx.fillStyle = "#fef08a";
+          ctx.beginPath();
+          ctx.arc(px + TILE / 2, py + TILE / 2, 2.3, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (ch === "o") {
+          ctx.fillStyle = "#fde047";
+          ctx.beginPath();
+          ctx.arc(px + TILE / 2, py + TILE / 2, 5 + (tick % 2), 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
     }
+
+    // Pac-Man
+    var cx = pac.x * TILE + TILE / 2, cy = pac.y * TILE + TILE / 2;
+    var ang = pac.dir === "right" ? 0 : pac.dir === "down" ? Math.PI / 2 : pac.dir === "left" ? Math.PI : -Math.PI / 2;
+    var mouth = pac.mouth ? 0.65 : 0.16;
+    ctx.fillStyle = "#facc15";
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, TILE * 0.44, ang + mouth, ang + Math.PI * 2 - mouth);
+    ctx.closePath();
+    ctx.fill();
+
+    // Ghosts
+    ghosts.forEach(function (g) {
+      var gx = g.x * TILE + TILE / 2, gy = g.y * TILE + TILE / 2;
+      var col = frightened > 0 ? (frightened < 10 && tick % 2 ? "#ffffff" : "#2563eb") : g.color;
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.arc(gx, gy - 1, TILE * 0.42, Math.PI, 0);
+      ctx.lineTo(gx + TILE * 0.42, gy + TILE * 0.38);
+      ctx.lineTo(gx - TILE * 0.42, gy + TILE * 0.38);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "#fff";
+      ctx.beginPath();
+      ctx.arc(gx - 3, gy - 2, 2.3, 0, Math.PI * 2);
+      ctx.arc(gx + 3, gy - 2, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#1e1b4b";
+      ctx.beginPath();
+      ctx.arc(gx - 3, gy - 2, 1.1, 0, Math.PI * 2);
+      ctx.arc(gx + 3, gy - 2, 1.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.font = "bold 6px Space Mono, monospace";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#fff";
+      ctx.fillText(g.name, gx, gy - 10);
+    });
   }
 
-  pacCtx.fillStyle = "#ffd84d";
-  pacCtx.beginPath();
-  pacCtx.arc(pac.x * TILE + TILE / 2, pac.y * TILE + TILE / 2, TILE * 0.42, 0.2 * Math.PI, 1.8 * Math.PI);
-  pacCtx.lineTo(pac.x * TILE + TILE / 2, pac.y * TILE + TILE / 2);
-  pacCtx.fill();
+  dpad.forEach(function (b) { b.addEventListener("click", function () { setDir(b.dataset.dir); }); });
+  if (startBtn) startBtn.addEventListener("click", startNewGame);
+  if (pauseBtn) pauseBtn.addEventListener("click", togglePause);
+  if (muteBtn) muteBtn.addEventListener("click", function () { sfxOn = !sfxOn; updateHud(); });
 
-  rivals.forEach((r) => {
-    const cx = r.x * TILE + TILE / 2;
-    const cy = r.y * TILE + TILE / 2;
-    pacCtx.fillStyle = r.color;
-    pacCtx.beginPath();
-    pacCtx.arc(cx, cy, TILE * 0.4, Math.PI, 0);
-    pacCtx.lineTo(cx + TILE * 0.4, cy + TILE * 0.38);
-    pacCtx.lineTo(cx - TILE * 0.4, cy + TILE * 0.38);
-    pacCtx.closePath();
-    pacCtx.fill();
-
-    pacCtx.font = "bold 8px 'Space Mono', monospace";
-    pacCtx.textAlign = "center";
-    pacCtx.fillStyle = "#ffffff";
-    pacCtx.fillText(r.name, cx, r.y * TILE - 1);
+  window.addEventListener("keydown", function (e) {
+    if (["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].indexOf(e.key) >= 0) {
+      var tab = document.getElementById("tab-arcade");
+      if (tab && tab.classList.contains("active")) e.preventDefault();
+    }
+    if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") setDir("up");
+    else if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") setDir("down");
+    else if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") setDir("left");
+    else if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") setDir("right");
+    else if (e.key === "p" || e.key === "P") togglePause();
   });
 
-  if (pacGameOver) {
-    pacCtx.fillStyle = "rgba(0, 0, 0, 0.72)";
-    pacCtx.fillRect(0, 0, pacCanvas.width, pacCanvas.height);
-    pacCtx.fillStyle = "#a98bec";
-    pacCtx.font = "20px 'Space Mono', monospace";
-    pacCtx.textAlign = "center";
-    pacCtx.fillText("GAME OVER", pacCanvas.width / 2, pacCanvas.height / 2 - 8);
-    pacCtx.fillStyle = "#ffffff";
-    pacCtx.font = "12px 'Space Mono', monospace";
-    pacCtx.fillText("Premi PLAY / RESET", pacCanvas.width / 2, pacCanvas.height / 2 + 16);
-  }
-}
+  var tx = 0, ty = 0;
+  canvas.addEventListener("touchstart", function (e) { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
+  canvas.addEventListener("touchend", function (e) {
+    var dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return;
+    setDir(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : dy > 0 ? "down" : "up");
+  });
 
-dpadButtons.forEach((btn) => {
-  btn.addEventListener("click", () => setPacDir(btn.dataset.dir));
-});
-
-window.addEventListener("keydown", (e) => {
-  if (e.key === "ArrowUp") setPacDir("up");
-  if (e.key === "ArrowDown") setPacDir("down");
-  if (e.key === "ArrowLeft") setPacDir("left");
-  if (e.key === "ArrowRight") setPacDir("right");
-});
-
-if (startPacBtn) {
-  startPacBtn.addEventListener("click", resetPacGame);
-}
-resetPacGame();
+  loadMap();
+  resetActors();
+  updateHud();
+  draw();
+  timer = setInterval(step, 175);
+})();
 
 // ==========================================
 // 7. DIARIO PRIVATO (SEMPRE VISIBILE + MODIFICA + FOTO + ELIMINA)
@@ -2437,3 +2535,5 @@ const EGG_MESSAGES = {
 
   
 })();
+
+

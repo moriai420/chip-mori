@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500&family=Space+Mono:wght@400;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500&family=Press+Start+2P&family=Space+Mono:wght@400;700&display=swap"
       rel="stylesheet"
     />
     <meta name="theme-color" id="themeColorMeta" content="#a98bec" />
@@ -140,7 +140,7 @@
 
       <!-- Main Content Windows -->
       <main class="viewport">
-        <!-- 1. HOME / START -->
+                <!-- 1. HOME / START -->
         <section id="tab-letter" class="panel active">
           <div class="window-header">
             <span class="win-title">★ MORI_SPACE.TXT</span>
@@ -353,14 +353,37 @@
               <button type="button" class="retro-btn black-accent" data-game="extra">GIOCHI EXTRA</button>
             </div>
 
-            <!-- Game 1: Custom Pac-Man -->
+                        <!-- Game 1: Upgraded 80s Pac-Man -->
             <div id="game-pacman" class="game-box active-game">
-              <div class="game-topbar">
-                <span>SCORE: <strong id="pacScore">0</strong></span>
-                <span>BEST: <strong id="pacBest">0</strong></span>
-                <button type="button" id="startPacBtn" class="retro-btn green-accent small-btn">PLAY</button>
+              <div class="pacman-arcade-frame">
+                <div class="pac-hud arcade-font">
+                  <div>
+                    <div class="pac-hud-lbl">1UP</div>
+                    <div id="pacScore">00</div>
+                  </div>
+                  <div style="text-align:center">
+                    <div class="pac-hud-lbl">HIGH SCORE</div>
+                    <div id="pacBest">00</div>
+                  </div>
+                  <div style="text-align:right">
+                    <div class="pac-hud-lbl">LVL <span id="pacLevel">1</span></div>
+                    <div id="pacLives">●●●</div>
+                  </div>
+                </div>
+                <div class="pac-canvas-wrap">
+                  <canvas id="pacCanvas" width="340" height="300"></canvas>
+                  <div class="pac-crt"></div>
+                  <div id="pacOverlay" class="pac-overlay arcade-font">
+                    <div id="pacOverlayTitle" class="pac-ov-title arcade-blink">INSERT COIN</div>
+                    <div id="pacOverlaySub" class="pac-ov-sub">PRESS PLAY</div>
+                  </div>
+                </div>
+                <div class="pac-bar">
+                  <button type="button" id="startPacBtn" class="retro-btn green-accent small-btn">PLAY</button>
+                  <button type="button" id="pausePacBtn" class="retro-btn small-btn">PAUSE</button>
+                  <button type="button" id="mutePacBtn" class="retro-btn small-btn">SFX ON</button>
+                </div>
               </div>
-              <canvas id="pacCanvas" width="320" height="320"></canvas>
               <div class="dpad">
                 <div></div>
                 <button type="button" class="retro-btn small-btn dpad-btn" data-dir="up">▲</button>
@@ -369,7 +392,7 @@
                 <button type="button" class="retro-btn small-btn dpad-btn" data-dir="down">▼</button>
                 <button type="button" class="retro-btn small-btn dpad-btn" data-dir="right">▶</button>
               </div>
-              <p class="helper-text">Usa i tasti freccia, i pulsanti o lo swipe sul gioco.</p>
+              <p class="helper-text">Frecce / WASD, P per pausa, pulsanti o swipe sul gioco.</p>
             </div>
 
             <!-- Game 2: Pou Retro -->

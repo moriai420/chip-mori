@@ -2336,3 +2336,69 @@ body.leopard-bg {
   font-size: 12px;
   padding: 10px 12px;
 }
+
+
+/* === PAC-MAN 80s ARCADE === */
+.arcade-font { font-family: "Press Start 2P", "Space Mono", monospace; }
+.pacman-arcade-frame {
+  background: radial-gradient(circle at 50% 0%, #101540 0%, #050512 70%);
+  border: 3px solid #2440ff;
+  border-radius: 12px;
+  padding: 10px;
+  box-shadow: inset 0 0 22px rgba(36,64,255,0.35), 3px 3px 0 var(--border-dark, #3b2f63);
+  color: #fff;
+}
+.pac-hud {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr 1fr;
+  font-size: 9px;
+  line-height: 1.5;
+  margin-bottom: 8px;
+  color: #fff;
+}
+.pac-hud-lbl { color: #fde047; font-size: 8px; }
+#pacLives { color: #facc15; letter-spacing: 2px; }
+.pac-canvas-wrap {
+  position: relative;
+  border: 2px solid #2440ff;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #000;
+}
+#game-pacman #pacCanvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #000;
+  border: 0;
+  touch-action: none;
+}
+.pac-crt {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(0,0,0,0.16) 0 1px, transparent 1px 3px);
+}
+.pac-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: rgba(0,0,0,0.62);
+  text-align: center;
+  padding: 12px;
+}
+.pac-overlay.hidden { display: none; }
+.pac-ov-title { font-size: 15px; color: #fde047; text-shadow: 2px 2px 0 #1e1b4b; }
+.pac-ov-sub { font-size: 9px; color: #fff; }
+.pac-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 6px;
+  margin-top: 8px;
+}
+@keyframes arcadeBlink { 0%,49% { opacity: 1; } 50%,100% { opacity: 0.28; } }
+.arcade-blink { animation: arcadeBlink 0.9s steps(2, start) infinite; }
