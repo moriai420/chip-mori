@@ -1065,14 +1065,14 @@ subButtons.forEach((btn) => {
     "#...............#",
     "#.##.#.###.#.##.#",
     "#....#..#..#....#",
-    "####.## # ##.####",
-    "   #.# GGG #.#   ",
-    "####.# ### #.####",
-    "T...   ...   ...T",
-    "####.# ### #.####",
-    "#......#.#......#",
-    "#.##.##.#.##.##.#",
-    "#o...#.....#...o#",
+    "####.##   ##.####",
+    "T   .  # #  .   T",
+    "####.# GGG #.####",
+    "#....# ### #....#",
+    "#.##.... ....##.#",
+    "#..#.#.###.#.#..#",
+    "#..#.#..#..#.#..#",
+    "#o.............o#",
     "#################"
   ];
   var ROWS = BASE_MAP.length;
@@ -1081,10 +1081,10 @@ subButtons.forEach((btn) => {
   canvas.height = ROWS * TILE;
 
   var GHOST_DEF = [
-    { name: "CORPO", color: "#ef4444", x: 8, y: 7 },
-    { name: "CRISTO", color: "#f472b6", x: 7, y: 7 },
-    { name: "SPIRITO", color: "#38bdf8", x: 9, y: 7 },
-    { name: "SANTO", color: "#f59e0b", x: 8, y: 6 }
+    { name: "CORPO", color: "#ef4444", x: 8, y: 8 },
+    { name: "CRISTO", color: "#f472b6", x: 7, y: 8 },
+    { name: "SPIRITO", color: "#38bdf8", x: 9, y: 8 },
+    { name: "SANTO", color: "#f59e0b", x: 8, y: 7 }
   ];
 
   var sfxOn = true;
@@ -1148,7 +1148,7 @@ subButtons.forEach((btn) => {
     if (ovSub) ovSub.textContent = sub || "";
   }
   function canWalk(x, y) {
-    if (y === 9 && (x < 0 || x >= COLS)) return true;
+    if (y === 7 && (x < 0 || x >= COLS)) return true;
     if (y < 0 || y >= ROWS || x < 0 || x >= COLS) return false;
     return map[y][x] !== "#";
   }
@@ -1198,8 +1198,8 @@ subButtons.forEach((btn) => {
     var cd = delta(pac.dir);
     var nx = pac.x + cd.dx, ny = pac.y + cd.dy;
     if (canWalk(nx, ny)) {
-      if (ny === 9 && nx < 0) nx = COLS - 1;
-      else if (ny === 9 && nx >= COLS) nx = 0;
+      if (ny === 7 && nx < 0) nx = COLS - 1;
+      else if (ny === 7 && nx >= COLS) nx = 0;
       pac.x = nx; pac.y = ny;
     }
 
@@ -1240,8 +1240,8 @@ subButtons.forEach((btn) => {
         var mv = delta(pick);
         g.x = g.x + mv.dx;
         g.y = g.y + mv.dy;
-        if (g.y === 9 && g.x < 0) g.x = COLS - 1;
-        else if (g.y === 9 && g.x >= COLS) g.x = 0;
+        if (g.y === 7 && g.x < 0) g.x = COLS - 1;
+        else if (g.y === 7 && g.x >= COLS) g.x = 0;
         g.dir = pick;
       });
     }
