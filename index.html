@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500&family=Press+Start+2P&family=Space+Mono:wght@400;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500&family=Space+Mono:wght@400;700&display=swap"
       rel="stylesheet"
     />
     <meta name="theme-color" id="themeColorMeta" content="#a98bec" />
@@ -140,7 +140,7 @@
 
       <!-- Main Content Windows -->
       <main class="viewport">
-                <!-- 1. HOME / START -->
+        <!-- 1. HOME / START -->
         <section id="tab-letter" class="panel active">
           <div class="window-header">
             <span class="win-title">★ MORI_SPACE.TXT</span>
@@ -353,37 +353,14 @@
               <button type="button" class="retro-btn black-accent" data-game="extra">GIOCHI EXTRA</button>
             </div>
 
-                        <!-- Game 1: Upgraded 80s Pac-Man -->
+            <!-- Game 1: Custom Pac-Man -->
             <div id="game-pacman" class="game-box active-game">
-              <div class="pacman-arcade-frame">
-                <div class="pac-hud arcade-font">
-                  <div>
-                    <div class="pac-hud-lbl">1UP</div>
-                    <div id="pacScore">00</div>
-                  </div>
-                  <div style="text-align:center">
-                    <div class="pac-hud-lbl">HIGH SCORE</div>
-                    <div id="pacBest">00</div>
-                  </div>
-                  <div style="text-align:right">
-                    <div class="pac-hud-lbl">LVL <span id="pacLevel">1</span></div>
-                    <div id="pacLives">●●●</div>
-                  </div>
-                </div>
-                <div class="pac-canvas-wrap">
-                  <canvas id="pacCanvas" width="340" height="300"></canvas>
-                  <div class="pac-crt"></div>
-                  <div id="pacOverlay" class="pac-overlay arcade-font">
-                    <div id="pacOverlayTitle" class="pac-ov-title arcade-blink">INSERT COIN</div>
-                    <div id="pacOverlaySub" class="pac-ov-sub">PRESS PLAY</div>
-                  </div>
-                </div>
-                <div class="pac-bar">
-                  <button type="button" id="startPacBtn" class="retro-btn green-accent small-btn">PLAY</button>
-                  <button type="button" id="pausePacBtn" class="retro-btn small-btn">PAUSE</button>
-                  <button type="button" id="mutePacBtn" class="retro-btn small-btn">SFX ON</button>
-                </div>
+              <div class="game-topbar">
+                <span>SCORE: <strong id="pacScore">0</strong></span>
+                <span>BEST: <strong id="pacBest">0</strong></span>
+                <button type="button" id="startPacBtn" class="retro-btn green-accent small-btn">PLAY</button>
               </div>
+              <canvas id="pacCanvas" width="320" height="320"></canvas>
               <div class="dpad">
                 <div></div>
                 <button type="button" class="retro-btn small-btn dpad-btn" data-dir="up">▲</button>
@@ -392,7 +369,7 @@
                 <button type="button" class="retro-btn small-btn dpad-btn" data-dir="down">▼</button>
                 <button type="button" class="retro-btn small-btn dpad-btn" data-dir="right">▶</button>
               </div>
-              <p class="helper-text">Frecce / WASD, P per pausa, pulsanti o swipe sul gioco.</p>
+              <p class="helper-text">Usa i tasti freccia, i pulsanti o lo swipe sul gioco.</p>
             </div>
 
             <!-- Game 2: Pou Retro -->
@@ -608,6 +585,7 @@
 
             <!-- LUOGHI -->
             <div id="box-places" class="box-sec">
+              <a href="tabi-note.html" class="retro-btn pink-accent full-width" style="text-decoration: none; display: block; text-align: center; margin-bottom: 10px">旅 TABI NOTE ▸ il mio viaggio</a>
               <h3 class="box-title">our maps☆ - italy</h3>
               <div class="places-map-box">
                 <p class="helper-text">mappa posti da visitare/visitati in italia :x</p>
@@ -875,6 +853,11 @@
           <button type="button" id="importBackupBtn" class="retro-btn full-width">⬆ IMPORTA BACKUP</button>
           <input type="file" id="importBackupFile" accept="application/json,.json" hidden />
 
+          <hr class="box-sep" />
+          <div class="add-panel-title">guida &amp; accessibilità</div>
+          <button type="button" id="prefGuideBtn" class="retro-btn full-width">📄 APRI LA GUIDA</button>
+          <button type="button" id="prefA11yBtn" class="retro-btn full-width">TEMA, TESTO E SUONI</button>
+
           <p id="prefMsg" class="form-msg" role="status"></p>
         </div>
       </div>
@@ -922,7 +905,7 @@
         });
         document.body.append(fab, modal);
       })();
-    </script>
+</script>
 
     <script>
       const EMBED_ITALY = "https://www.google.com/maps/d/u/2/embed?mid=1xCEaxyusZXprX3tg1Ce0ZscNLjPbYjk&ehbc=2E312F";
@@ -937,7 +920,7 @@
       if (frameJapan && EMBED_JAPAN) {
         frameJapan.src = EMBED_JAPAN;
       }
-    </script>
+</script>
 
     <!-- STYLE: pulsante flottante laterale, separato dalla barra BOX -->
     <style>
@@ -1608,7 +1591,7 @@
           });
         render();
       })();
-    </script>
+</script>
 
     <script>
       (() => {
@@ -1623,7 +1606,7 @@
           else if (i.value) { i.value = ""; i.dispatchEvent(new Event("input", { bubbles: true })); }
         });
       })();
-    </script>
+</script>
     <a href="./genshin/index.html" target="_blank" rel="noopener noreferrer" class="gi-link-btn">
   genshin tracker
 </a>
@@ -1637,7 +1620,7 @@
     <script src="extras/extras.js?v=7"></script>
     <script src="readme/readme.js?v=9"></script>
     <script src="aura/diario-foto.js"></script>
-    <script src="app_mori.js?v=2"></script>
+    <script src="app_mori.js?v=3"></script>
     <script src="aura/ui-ja.js"></script>
     <script src="aura/suonerie_mori.js"></script>
     <script src="aura/tutorialjs?v=2"></script>
@@ -1683,6 +1666,74 @@
         setTimeout(place, 800);
         setTimeout(place, 2500);
       })();
-    </script>
+</script>
+<script>
+// guida dentro ⚙, promemoria backup e richiamo per la stella
+(() => {
+  "use strict";
+  const DAY = 864e5;
+  const $ = (s) => document.querySelector(s);
+  const get = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+  const set = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+  const busy = () => document.body.classList.contains("is-locked") || $(".boot, #tour, .rm-overlay:not([hidden]), #prefModal:not(.hidden)") || $("#lockScreen")?.getClientRects().length;
+
+  const css = document.createElement("style");
+  css.textContent = `
+.ss-tip{position:fixed;z-index:240;max-width:220px;padding:8px 10px;background:var(--panel-bg,#eceee9);color:var(--ink,#2a2147);border:2px solid var(--border-dark,#3b2f63);border-radius:8px;box-shadow:3px 3px 0 var(--border-dark,#3b2f63);font:700 12px "Space Mono",monospace}
+.ss-bar{left:12px;right:12px;bottom:calc(80px + env(safe-area-inset-bottom,0px));max-width:360px;margin:auto}
+.ss-tip button{font:inherit;margin:6px 6px 0 0;cursor:pointer}`;
+  document.head.append(css);
+
+  // guida e accessibilità dentro le impostazioni
+  const guide = (toSettings) => {
+    $("#closePrefModalBtn")?.click();
+    $(".rm-icon")?.click();
+    if (toSettings) $(".rm-head-btns button")?.click();
+  };
+  $("#prefGuideBtn")?.addEventListener("click", (e) => { e.stopPropagation(); guide(false); });
+  $("#prefA11yBtn")?.addEventListener("click", (e) => { e.stopPropagation(); guide(true); });
+
+  // stella: fumetto se non la apri da una settimana (o non l'hai mai aperta)
+  let tip;
+  const hide = () => { tip?.remove(); tip = null; };
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("#starFab")) set("ss_star_used", Date.now());
+    hide();
+  }, true);
+  addEventListener("scroll", hide, { passive: true });
+  let tries = 0;
+  const t = setInterval(() => {
+    if (busy()) return;
+    const star = $("#starFab");
+    if (!star || !star.getClientRects().length) { if (++tries > 20) clearInterval(t); return; }
+    clearInterval(t);
+    if (Date.now() - Number(get("ss_star_used") || 0) < 7 * DAY) return;
+    const r = star.getBoundingClientRect();
+    tip = document.createElement("div");
+    tip.className = "ss-tip";
+    tip.textContent = "▲ tocca la stella! dentro c'è il menu segreto ★";
+    tip.style.top = r.bottom + 8 + "px";
+    tip.style.left = Math.max(8, Math.min(r.left, innerWidth - 232)) + "px";
+    document.body.append(tip);
+    setTimeout(hide, 9000);
+  }, 1000);
+
+  // backup: avviso dopo 30 giorni, "più tardi" rimanda di 7
+  const LAST = "rm_last_backup_v1";
+  $("#exportBackupBtn")?.addEventListener("click", () => set(LAST, new Date().toISOString()));
+  if (!get("ss_first_seen")) set("ss_first_seen", Date.now());
+  setTimeout(() => {
+    const last = Date.parse(get(LAST)) || Number(get("ss_first_seen"));
+    if (busy() || Date.now() - last < 30 * DAY || Date.now() < Number(get("ss_backup_later") || 0)) return;
+    const bar = document.createElement("div");
+    bar.className = "ss-tip ss-bar";
+    bar.innerHTML = `è da un po' che non fai un backup 💾<br><button type="button" class="retro-btn small-btn">FALLO ORA</button><button type="button" class="retro-btn small-btn">più tardi</button>`;
+    const [now, later] = bar.querySelectorAll("button");
+    now.onclick = (e) => { e.stopPropagation(); bar.remove(); $("#openPrefBtn")?.click(); $("#exportBackupBtn")?.scrollIntoView({ block: "center" }); };
+    later.onclick = () => { set("ss_backup_later", Date.now() + 7 * DAY); bar.remove(); };
+    document.body.append(bar);
+  }, 12000);
+})();
+</script>
 </body>
 </html>
