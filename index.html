@@ -1333,6 +1333,10 @@
           const sc = document.querySelector("#stylePopup .style-popup-scroll");
           if (sc) sc.scrollTop = 0;
         };
+        // foto in IndexedDB (le funzioni arrivano da app_mori.js, caricato dopo)
+        const ready = new Promise((r) => document.addEventListener("DOMContentLoaded", r));
+        const urlOf = (s) => ready.then(() => resolveRef(s));
+        const keep = async (data) => storeBlob("st", await (await fetch(data)).blob());
         const readFile = (f) =>
           new Promise((res) => {
             const r = new FileReader();
@@ -1447,7 +1451,7 @@
           const box = make("div", cls);
           if (item.photo) {
             const img = document.createElement("img");
-            img.src = item.photo;
+            urlOf(item.photo).then((u) => { if (u) img.src = u; });
             img.alt = item.name || "Foto capo";
             img.onerror = () => {
               box.replaceChildren(make("span", "", "♡ no photo"));
@@ -1483,18 +1487,24 @@
               alert("Impossibile salvare la modifica.");
               return;
             }
+            dropRef(item.photo);
             render();
             showGrid();
           };
           actions.append(back);
-          if (typeof item.photo === "string" && item.photo.startsWith("data:")) {
+          if (typeof item.photo === "string" && /^(data|idb):/.test(item.photo)) {
             const crop = make("button", "style-crop-btn", "✂ RITAGLIA");
             crop.type = "button";
             crop.onclick = async () => {
-              const out = await cropImage(item.photo);
+              const out = await cropImage(await urlOf(item.photo));
               if (!out) return;
               const old = item.photo;
-              item.photo = out;
+              try {
+                item.photo = await keep(out);
+              } catch (e) {
+                alert("Impossibile salvare la modifica.");
+                return;
+              }
               try {
                 save();
               } catch (e) {
@@ -1502,6 +1512,7 @@
                 alert("Impossibile salvare la modifica.");
                 return;
               }
+              dropRef(old);
               render();
               showDetail(index);
             };
@@ -1564,7 +1575,12 @@
                   if (msg) msg.textContent = "ritaglio annullato: premi di nuovo SALVA per ritagliare la foto.";
                   return;
                 }
-                photo = out;
+                try {
+                  photo = await keep(out);
+                } catch (e) {
+                  if (msg) msg.textContent = "non riesco a salvare la foto.";
+                  return;
+                }
               }
             }
             items.unshift({
@@ -1592,6 +1608,23 @@
             render();
           });
         render();
+        // sposta in IndexedDB le foto già salvate
+        ready.then(async () => {
+          try {
+            let moved = false;
+            for (const it of items)
+              if (it.photo?.startsWith("data:")) {
+                it.photo = await keep(it.photo);
+                moved = true;
+              }
+            if (moved) {
+              save();
+              render();
+            }
+          } catch (e) {
+            console.warn("foto style non spostate", e);
+          }
+        });
       })();
 </script>
 
@@ -1621,7 +1654,7 @@
     <script src="aura/wishlist.js?v=3"></script>
     <script src="extras/extras.js?v=7"></script>
     <script src="readme/readme.js?v=9"></script>
-    <script src="aura/diario-foto.js"></script>
+    <script src="aura/diario-foto.js?v=2"></script>
     <script src="app_mori.js?v=3"></script>
     <script src="aura/ui-ja.js"></script>
     <script src="aura/suonerie_mori.js"></script>

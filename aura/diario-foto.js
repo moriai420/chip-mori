@@ -1,9 +1,7 @@
 // DIARIO // foto nelle note: scelta, riduzione automatica, anteprima, galleria nelle note, zoom al tocco.
 (() => {
-  const MAX_FOTO = 4;                 // foto per nota
-  const MAX_LATO = 1000;              // px del lato lungo dopo la riduzione
-  const MAX_FOTO_CHARS = 180000;      // peso massimo di una foto (circa 130 KB)
-  const MAX_NOTA_CHARS = 800000;      // peso massimo di tutte le foto di una nota
+  const MAX_LATO = 1600;              // px del lato lungo dopo la riduzione
+  const DIARY = "nfc_private_diary_v1";
   let foto = [];
 
   const st = document.createElement("style");
@@ -49,39 +47,16 @@
     actions.parentNode.insertBefore(box, actions);
   }
 
-  const size = (arr) => arr.reduce((a, s) => a + s.length, 0);
-
-  function comprimi(file) {
-    return new Promise((resolve, reject) => {
-      const url = URL.createObjectURL(file);
-      const img = new Image();
-      img.onload = () => {
-        URL.revokeObjectURL(url);
-        let lato = MAX_LATO, q = 0.72, out = "";
-        for (let i = 0; i < 8; i++) {
-          const k = Math.min(1, lato / Math.max(img.naturalWidth, img.naturalHeight));
-          const c = document.createElement("canvas");
-          c.width = Math.max(1, Math.round(img.naturalWidth * k));
-          c.height = Math.max(1, Math.round(img.naturalHeight * k));
-          const g = c.getContext("2d");
-          g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
-          g.drawImage(img, 0, 0, c.width, c.height);
-          out = c.toDataURL("image/jpeg", q);
-          if (out.length <= MAX_FOTO_CHARS) break;
-          if (q > 0.45) q -= 0.09; else lato = Math.round(lato * 0.8);
-        }
-        resolve(out);
-      };
-      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("immagine non leggibile")); };
-      img.src = url;
-    });
-  }
+  // le foto stanno in IndexedDB; nelle note resta solo il riferimento "idb:..."
+  // (storeBlob, resolveRef e fileToImageBlob arrivano da app_mori.js)
+  const salva = async (file) => storeBlob("dy", await fileToImageBlob(file, MAX_LATO, 0.82));
+  const mostra = (img, ref) => resolveRef(ref).then((u) => { if (u) img.src = u; });
 
   function disegnaAnteprima() {
     preview.innerHTML = "";
     foto.forEach((src, i) => {
       const t = document.createElement("div"); t.className = "dy-thumb";
-      const im = document.createElement("img"); im.src = src; im.alt = "";
+      const im = document.createElement("img"); im.alt = ""; mostra(im, src);
       const x = document.createElement("button"); x.type = "button"; x.textContent = "✕"; x.setAttribute("aria-label", "togli foto");
       x.addEventListener("click", () => { foto.splice(i, 1); disegnaAnteprima(); });
       t.append(im, x); preview.appendChild(t);
@@ -92,12 +67,8 @@
     const files = Array.from(input.files || []);
     input.value = "";
     for (const f of files) {
-      if (foto.length >= MAX_FOTO) { alert(`Massimo ${MAX_FOTO} foto per nota.`); break; }
-      try {
-        const d = await comprimi(f);
-        if (size(foto) + d.length > MAX_NOTA_CHARS) { alert("Le foto di questa nota sono troppo pesanti: togline una."); break; }
-        foto.push(d);
-      } catch { alert("Non riesco a leggere questa foto."); }
+      try { foto.push(await salva(f)); }
+      catch { alert("Non riesco a salvare questa foto."); }
     }
     disegnaAnteprima();
   });
@@ -111,11 +82,27 @@
     const g = document.createElement("div");
     g.className = "dy-gallery" + (arr.length === 1 ? " uno" : "");
     arr.forEach((src) => {
-      const im = document.createElement("img"); im.src = src; im.alt = "foto della nota"; im.loading = "lazy";
-      im.addEventListener("click", (ev) => { ev.stopPropagation(); if (card.classList.contains("dy-blurred") && !card.classList.contains("dy-revealed")) return; zoom(src); });
+      const im = document.createElement("img"); im.alt = "foto della nota"; im.loading = "lazy"; mostra(im, src);
+      im.addEventListener("click", (ev) => { ev.stopPropagation(); if (card.classList.contains("dy-blurred") && !card.classList.contains("dy-revealed")) return; zoom(im.src); });
       g.appendChild(im);
     });
     const body = card.querySelector(".dy-body");
     if (body && body.nextSibling) card.insertBefore(g, body.nextSibling); else card.appendChild(g);
   };
+
+  // sposta in IndexedDB le foto già salvate nelle vecchie note
+  window.addEventListener("load", async () => {
+    try {
+      const nuove = new Map();
+      const vecchie = JSON.parse(localStorage.getItem(DIARY) || "[]");
+      for (const n of vecchie) for (const s of n.photos || []) {
+        if (s.startsWith("data:") && !nuove.has(s))
+          nuove.set(s, await storeBlob("dy", await (await fetch(s)).blob()));
+      }
+      if (!nuove.size) return;
+      const ora = JSON.parse(localStorage.getItem(DIARY) || "[]");
+      ora.forEach((n) => { if (n.photos) n.photos = n.photos.map((s) => nuove.get(s) || s); });
+      localStorage.setItem(DIARY, JSON.stringify(ora));
+    } catch (e) { console.warn("foto diario non spostate", e); }
+  });
 })();
