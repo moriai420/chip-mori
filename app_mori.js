@@ -7,7 +7,7 @@ const TRACKS = [
     title: "dance to this",
     artist: "troye sivan ft. ariana grande",
     src: "assets/audio/canzone1.mp3",
-    cover: "assets/foto/cover1.jpg",
+    cover: "assets/foto/cover1.gif",
   },
 ];
 

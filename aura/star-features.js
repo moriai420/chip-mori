@@ -115,18 +115,24 @@
   }
 
   // ── Footer gif (invariato) ─────────────────────────────────────────────────
+  // La GIF scelta nelle impostazioni va nel riquadro a destra, al posto di quella predefinita
   function applyFooterGif() {
     const st  = lsGet(K.style, {}) || {};
+    const box = document.getElementById("petGifBox");
+    const img = box && box.querySelector("img");
+    if (!img) return;
     const bar = document.getElementById("footerGifBar");
-    const img = document.getElementById("footerGifImg");
-    if (!bar || !img) return;
+    if (bar) bar.hidden = true;
+    document.body.classList.remove("has-footer-gif");
+    if (!img.dataset.original) img.dataset.original = img.getAttribute("src");
     const url  = String(st.footerGifUrl || "").trim();
-    const show = st.showFooterGif !== false && !!url;
-    if (!show) { bar.hidden=true; img.removeAttribute("src"); document.body.classList.remove("has-footer-gif"); return; }
-    img.onload  = () => { bar.hidden=false; document.body.classList.add("has-footer-gif"); };
-    img.onerror = () => { bar.hidden=true;  document.body.classList.remove("has-footer-gif"); };
-    if (img.getAttribute("src") !== url) img.src = url;
-    else { bar.hidden=false; document.body.classList.add("has-footer-gif"); }
+    const src  = st.showFooterGif !== false && url ? url : img.dataset.original;
+    img.onload  = () => { box.style.display = ""; };
+    img.onerror = () => {
+      if (img.getAttribute("src") !== img.dataset.original) img.src = img.dataset.original;
+      else box.style.display = "none";
+    };
+    if (img.getAttribute("src") !== src) img.src = src;
   }
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -745,7 +751,7 @@
     const pet=document.getElementById("prefShowPetGif"); if(!pet||document.getElementById("prefShowFooterGif")) return;
     const row=pet.closest("label")||pet.parentElement; if(!row||!row.parentNode) return;
     const wrap=document.createElement("div"); wrap.style.cssText="display:flex;flex-direction:column;gap:6px;margin-top:6px";
-    wrap.innerHTML=`<label class="helper-text" style="margin:0;display:flex;align-items:center;gap:8px"><input type="checkbox" id="prefShowFooterGif" checked style="width:18px;height:18px;accent-color:var(--pink)"/>show footer GIF</label><label class="helper-text" style="margin:0">Banner GIF URL:<input type="url" id="prefFooterGifUrl" class="retro-select" placeholder="https://…" style="width:100%;margin-top:4px"/></label>`;
+    wrap.innerHTML=`<label class="helper-text" style="margin:0;display:flex;align-items:center;gap:8px"><input type="checkbox" id="prefShowFooterGif" checked style="width:18px;height:18px;accent-color:var(--pink)"/>usa la mia GIF</label><label class="helper-text" style="margin:0">GIF del riquadro (URL):<input type="url" id="prefFooterGifUrl" class="retro-select" placeholder="https://…" style="width:100%;margin-top:4px"/></label>`;
     row.parentNode.insertBefore(wrap,row.nextSibling);
     document.getElementById("openPrefBtn")?.addEventListener("click",()=>setTimeout(()=>{ const st=lsGet(K.style,{})||{}; const cb=document.getElementById("prefShowFooterGif"); const u=document.getElementById("prefFooterGifUrl"); if(cb) cb.checked=st.showFooterGif!==false; if(u) u.value=st.footerGifUrl||""; },0));
     const saveBtn=document.getElementById("saveStylePrefBtn");
